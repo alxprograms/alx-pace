@@ -14,8 +14,8 @@
  * src/metrics/model.js), so the sample does too, and the dashboard is checked
  * against all three. A weekday rhythm, a cohort moving week by week through
  * Data Analytics, a pace mix, installed and browser opens, and from the day
- * counting each began, the daily games finished. Never committed to the
- * `metrics` branch.
+ * counting each began, the daily games finished and the taps on "Add it to your
+ * CV". Never committed to the `metrics` branch.
  */
 import { addDays, buildFile, dayRange, STATUSES, todayUTC } from '../../src/metrics/model.js'
 import { COLLECT_FROM } from '../../src/metrics/config.js'
@@ -24,11 +24,12 @@ import { dashboardPassword, newLock, storedText } from './io.mjs'
 const args = process.argv.slice(2)
 const to = args.includes('--today') ? args[args.indexOf('--today') + 1] : todayUTC()
 
-// When each set of events began, and the count of each daily game.
+// When each set of events began, and the counts of the daily games and the CV button.
 const PROGRAM_FROM = '2026-10-04'
 const SINGLE_FROM = '2026-10-12'
 const SHEETS_FROM = '2026-12-23'
 const TEAMS_FROM = '2026-12-27'
+const CV_FROM = '2026-12-28'
 
 let seed = 42
 const rand = () => ((seed = (seed * 1664525 + 1013904223) % 2 ** 32) / 2 ** 32)
@@ -75,6 +76,11 @@ dayRange(COLLECT_FROM, to).forEach((day, i) => {
     counts['select-xi-11-of-11'] = full
     counts['select-xi-9-of-11'] = Math.ceil((finished - full) / 2)
     counts['select-xi-5-of-11'] = Math.floor((finished - full) / 2)
+  }
+  if (day >= CV_FROM) {
+    counts['cv-add-da-1'] = Math.round(active * 0.08 * rand())
+    counts['cv-add-da-2'] = Math.round(active * 0.05 * rand())
+    counts['cv-note-saved'] = Math.round((counts['cv-add-da-1'] + counts['cv-add-da-2']) * 0.4)
   }
   days[day] = Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 0))
 })

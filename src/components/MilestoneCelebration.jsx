@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
-import { MessagesSquare, Share2, X } from 'lucide-react'
+import { FileText, MessagesSquare, Share2, X } from 'lucide-react'
 
 import Medal from './Medal'
 import { useDialog } from '../hooks/useDialog'
 import { useLang } from '../i18n/LanguageContext'
+import { trackAddToCv } from '../lib/analytics'
+import { CV_BUTTON, CV_NOTE, cvLink } from '../lib/careerPulse'
 import { buildPostText, postParts } from '../lib/milestones'
 import { shareToCommunity, shareToLinkedIn } from '../lib/share'
 
@@ -68,6 +70,7 @@ export function MilestoneCelebration({ milestone, onDismiss }) {
   }
 
   const isProgramme = milestone.kind === 'programme'
+  const cv = cvLink(milestone, lang)
 
   return (
     <div
@@ -195,17 +198,43 @@ export function MilestoneCelebration({ milestone, onDismiss }) {
             <MessagesSquare size={15} aria-hidden="true" />
             {t.milestoneShareCommunity}
           </button>
+          {/*
+            A real link, unlike the two above: it copies nothing first, so there
+            is nothing to do but go. The line under the buttons says where, and
+            is read out with it.
+          */}
+          {cv ? (
+            <a
+              href={cv}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackAddToCv(milestone)}
+              aria-describedby="milestone-cv-note"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-cobalt/40 px-5 text-sm font-semibold text-cobalt-600 transition-colors hover:bg-cobalt/10 dark:border-lime/40 dark:text-lime dark:hover:bg-lime/10"
+            >
+              <FileText size={15} aria-hidden="true" />
+              {CV_BUTTON}
+            </a>
+          ) : null}
         </div>
 
         {/*
-          The points note is a line rather than a third button. It is a reason to
-          press one of the two above, not an action of its own — and ALX caps
+          The points note is a line rather than a button. It is a reason to
+          press the second one above, not an action of its own — and ALX caps
           community posts at ten a month, so it says "earns Legacy Points" rather
           than naming a figure this app cannot verify for a given learner.
         */}
         <p className="mt-3 text-[12px] leading-relaxed text-ink-soft dark:text-paper/60">
           {t.milestonePointsNote}
         </p>
+        {cv ? (
+          <p
+            id="milestone-cv-note"
+            className="mt-2 text-[12px] leading-relaxed text-ink-soft dark:text-paper/60"
+          >
+            {CV_NOTE}
+          </p>
+        ) : null}
 
         <div className="mt-4 border-t border-ink/10 pt-3 dark:border-white/10">
           <button

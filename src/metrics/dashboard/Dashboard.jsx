@@ -8,7 +8,7 @@ import logo from '../../assets/alx/header-logo.svg'
 import { useLocalStorage } from '../../hooks/useLocalStorage.js'
 import { isLocked, keyFor, unlock } from '../lock.js'
 import { APP_URL, DATA_URL } from '../config.js'
-import { addDays, byWeek, change, gameSince, lastCompleteDay, mostBehindWeek, readFile, series, shownVisits, summarize, visitKinds, weekdayPattern, STATUSES } from '../model.js'
+import { addDays, byWeek, change, countedSince, lastCompleteDay, mostBehindWeek, readFile, series, shownVisits, summarize, visitKinds, weekdayPattern, STATUSES } from '../model.js'
 import { DailyActiveChart, Legend, MeterDial, PaceDial, PaceMixChart, Sparkline, WeeksChart } from './charts.jsx'
 import { fmtChange, fmtDay, fmtInt, fmtPct } from './format.js'
 import { LIME, PACE, PACE_ORDER } from './palette.js'
@@ -497,14 +497,20 @@ function Report({ file, view, bounds, onSelect, askedPast, focus }) {
     const hasPrior = addDays(from, -length) >= first
     const weekAgo = addDays(from, -7)
     const weekBefore = weekAgo >= first ? series(file.days, weekAgo, weekAgo, PROGRAM)[0].active : null
-    // Counting each game began long after the first day on record, so its
-    // comparison has a start of its own.
-    const game = (key) => {
-      const since = gameSince(file.days, key)
-      const delta = since && addDays(from, -length) >= since ? change(s[key].finished, prior[key].finished) : null
-      return { ...s[key], since, delta }
+    // Counting each game and each step towards a CV began long after the first
+    // day on record, so its comparison has a start of its own.
+    const tally = (count) => {
+      const since = countedSince(file.days, count)
+      const delta = since && addDays(from, -length) >= since ? change(count(s), count(prior)) : null
+      return { n: count(s), since, delta }
     }
-    return { rows, s, prior, weeks, paceFrom, hasPrior, weekBefore, win, chartRows, sheets: game('sheets'), teams: game('teams') }
+    const tallies = {
+      sheets: tally((d) => d.sheets.finished),
+      teams: tally((d) => d.teams.finished),
+      taps: tally((d) => d.cv.taps),
+      saved: tally((d) => d.cv.saved),
+    }
+    return { rows, s, prior, weeks, paceFrom, hasPrior, weekBefore, win, chartRows, tallies }
   }, [file, from, to, length, bounds.first, bounds.last])
 
   const { s, prior, rows, win } = data
@@ -534,7 +540,7 @@ function Report({ file, view, bounds, onSelect, askedPast, focus }) {
   const learnersChange = data.hasPrior ? change(s.learnerDays, prior.learnerDays) : null
   const visitsChange = data.hasPrior ? change(s.visits, prior.visits) : null
   // "Compared with" only when something on the page is.
-  const compared = learnersChange != null || visitsChange != null || data.sheets.delta != null || data.teams.delta != null || (data.hasPrior && priorPaceAll > 0)
+  const compared = learnersChange != null || visitsChange != null || Object.values(data.tallies).some((t) => t.delta != null) || (data.hasPrior && priorPaceAll > 0)
   const peakDays = s.peak ? rows.filter((r) => r.active === s.peak.active).length : 0
   const learnersText = oneDay ? plural(s.learnerDays, 'learner', 'learners') : plural(s.learnerDays, 'learner-day', 'learner-days')
   const shown = shownVisits(s.paths, GOATCOUNTER_LISTED)
@@ -542,6 +548,10 @@ function Report({ file, view, bounds, onSelect, askedPast, focus }) {
   const finishedGames = [
     s.sheets.finished > 0 && plural(s.sheets.finished, 'Clean Sheet', 'Clean Sheets'),
     s.teams.finished > 0 && plural(s.teams.finished, 'Select XI team', 'Select XI teams'),
+  ].filter(Boolean)
+  const cvSteps = [
+    s.cv.taps > 0 && plural(s.cv.taps, 'CV tap', 'CV taps'),
+    s.cv.saved > 0 && plural(s.cv.saved, 'CV note', 'CV notes'),
   ].filter(Boolean)
   const picked = win.context ? { from, to } : null
   const pickDay = (day) => onSelect({ from: day, to: day })
@@ -612,7 +622,8 @@ function Report({ file, view, bounds, onSelect, askedPast, focus }) {
             <p>
               A visit is anything GoatCounter recorded for Pace: each time the app is opened (the page view), how it was opened (from the home
               screen or in a browser), and, once a day for each learner, their week and pace. Opens from one browser within 8 hours of each
-              other count once. The daily games finished are left out: they have numbers of their own, below.
+              other count once. The daily games finished and the taps on “Add it to your CV” are left out: they have numbers of their own,
+              below.
             </p>
             <p>
               So one learner’s first open of the day makes three visits (four or five with the app before 11 October)
@@ -631,6 +642,11 @@ function Report({ file, view, bounds, onSelect, askedPast, focus }) {
                 <>
                   {' '}
                   less the <Em>{finishedGames.join(' and ')}</Em> finished
+                </>
+              )}
+              {cvSteps.length > 0 && (
+                <>
+                  {finishedGames.length > 0 ? ', and' : ' less'} the <Em>{cvSteps.join(' and ')}</Em>
                 </>
               )}
               . “N out of M visits shown” there means the visits on the {GOATCOUNTER_LISTED} paths it lists out of them all.{' '}
@@ -732,7 +748,9 @@ function Report({ file, view, bounds, onSelect, askedPast, focus }) {
         </div>
       </section>
 
-      <DailyGames sheets={data.sheets} teams={data.teams} days={{ from, to, period }} />
+      <DailyGames sheets={{ ...s.sheets, ...data.tallies.sheets }} teams={{ ...s.teams, ...data.tallies.teams }} days={{ from, to, period }} />
+
+      <AddedToCv taps={data.tallies.taps} saved={data.tallies.saved} days={{ from, to, period }} />
 
       <Question
         number="01"
@@ -999,14 +1017,14 @@ function DailyGames({ sheets, teams, days }) {
   return (
     <section className="pulse-card mt-5" aria-label="Daily games">
       <div className="grid gap-10 lg:grid-cols-2 lg:gap-8">
-        <Game
+        <Tally
           label="Clean Sheets finished"
           {...sheets}
           days={days}
           all={['All three mistakes found', sheets.solved]}
           part={['Mistakes found', sheets.mistakes]}
         />
-        <Game
+        <Tally
           label="Select XI teams finished"
           {...teams}
           days={days}
@@ -1037,18 +1055,53 @@ function DailyGames({ sheets, teams, days }) {
   )
 }
 
+/** Learners sent on from a finished module to CareerPulse: not part of the visits either. */
+function AddedToCv({ taps, saved, days }) {
+  return (
+    <section className="pulse-card mt-5" aria-label="Add it to your CV">
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-8">
+        <Tally label="Taps on “Add it to your CV”" {...taps} did="Tapped" days={days} />
+        <Tally label="Notes saved in CareerPulse" {...saved} did="Saved" days={days} />
+      </div>
+      <div className="mt-8 border-t border-white/[0.08] pt-5">
+        <h3 className="text-sm font-semibold text-white">What is counted</h3>
+        <div className="mt-3 grid gap-x-8 gap-y-3 text-sm leading-relaxed text-[#A9B3D6] lg:grid-cols-2">
+          <div className="space-y-3">
+            <p>
+              Finishing a module opens a card with its medal. With Pace in English, the card offers “Add it to your CV”: it opens CareerPulse,
+              a separate app, with the first line of a note already written.
+            </p>
+            <p>Every tap is counted, so these are taps, not learners: one who goes back and taps again counts twice.</p>
+          </div>
+          <div className="space-y-3 lg:ps-8">
+            <p>
+              A note counts when it began with that button and is saved in CareerPulse, which can be on a later day than its tap. Neither
+              number says who, or what was written.
+            </p>
+            <p>
+              They aren’t in the visits above, so GoatCounter’s own total is higher by both. Its page lists the taps by module: cv-add-da-1 is
+              the first.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 /**
- * One daily game. `since` is the first day one was counted. Learners could play
- * before that, so earlier days show no number, never a 0 that says nobody did.
+ * One count that began long after the others: a daily game, or a step towards a
+ * CV. `since` is the first day one was counted. Learners could do it before
+ * that, so earlier days show no number, never a 0 that says nobody did.
  */
-function Game({ label, finished, since, delta, days: { from, to, period }, all, part }) {
+function Tally({ label, n, since, delta, did = 'Finished', days: { from, to, period }, all, part }) {
   const counted = since != null && since <= to
   const first = since && fmtDay(since, { day: 'numeric', month: 'short', year: 'numeric' })
   return (
     <section className="min-w-0 border-white/[0.08] lg:[&+&]:border-s lg:[&+&]:ps-8" aria-label={label}>
       <p className="pulse-label">{label}</p>
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        <p className="text-6xl font-semibold leading-none tracking-tight text-white sm:text-7xl">{counted ? fmtInt(finished) : '–'}</p>
+        <p className="text-6xl font-semibold leading-none tracking-tight text-white sm:text-7xl">{counted ? fmtInt(n) : '–'}</p>
         <Delta value={delta} />
       </div>
       <p className="mt-3 text-sm text-[#A9B3D6]">
@@ -1058,14 +1111,14 @@ function Game({ label, finished, since, delta, days: { from, to, period }, all, 
             ? `The first was counted later, on ${first}.`
             : from < since
               ? `Since the first was counted, on ${first}`
-              : `Finished ${period}`}
+              : `${did} ${period}`}
       </p>
-      {finished > 0 && (
+      {all && n > 0 && (
         <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-white/[0.08] pt-4">
           <div>
             <dt className="text-xs text-[#A9B3D6]">{all[0]}</dt>
             <dd className="mt-1 text-xl font-semibold text-white">
-              {fmtInt(all[1])} <span className="ms-0.5 text-xs font-normal text-[#A9B3D6]">{fmtPct(all[1] / finished)}</span>
+              {fmtInt(all[1])} <span className="ms-0.5 text-xs font-normal text-[#A9B3D6]">{fmtPct(all[1] / n)}</span>
             </dd>
           </div>
           <div>

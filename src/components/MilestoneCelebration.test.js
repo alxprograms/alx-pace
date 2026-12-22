@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 import { MilestoneCelebration } from './MilestoneCelebration'
+import { trackAddToCv } from '../lib/analytics'
 import { LanguageProvider } from '../i18n/LanguageContext'
 import { translations } from '../i18n/translations'
 import { achievedMilestones, buildPostText } from '../lib/milestones'
 import { SCHEDULES } from '../lib/schedule'
+
+vi.mock('../lib/analytics', () => ({ trackAddToCv: vi.fn() }))
 
 /*
   What a learner reads before posting, rendered.
@@ -95,6 +98,45 @@ describe('the milestone dialogue', () => {
     )
     expect(link.getAttribute('dir')).toBe('ltr')
     expect(link.classList).toContain('break-words')
+  })
+})
+
+/*
+  "Add it to your CV" opens another app, so it is a link: it can be opened in a
+  new tab by hand, and no popup blocker stands in its way.
+*/
+describe('the way from a finished module to a CV', () => {
+  const cvLink = () => container.querySelector('[role="dialog"] a')
+
+  it('is a link to CareerPulse with the first line written, and says where it goes', () => {
+    render(milestone('module:GD-3'), 'en')
+    const link = cvLink()
+    expect(link.textContent).toBe('Add it to your CV')
+    expect(link.getAttribute('target')).toBe('_blank')
+    const url = new URL(link.getAttribute('href'))
+    expect(url.origin + url.pathname).toBe('https://careerpulse-self.vercel.app/from-pace')
+    expect(new URLSearchParams(url.hash.slice(1)).get('note')).toBe(
+      'I finished Poster Design & Visual Composition at ALX, including my mastery project: Poster Design.',
+    )
+    // Read out with the link, for someone who cannot see the line below it.
+    const note = container.querySelector(`#${link.getAttribute('aria-describedby')}`)
+    expect(note.textContent).toContain('CareerPulse, a separate app')
+  })
+
+  it('counts a tap, by the module, and leaves the card open', () => {
+    const m = milestone('module:GD-3')
+    render(m, 'en')
+    cvLink().addEventListener('click', (e) => e.preventDefault())
+    expect(trackAddToCv).not.toHaveBeenCalled()
+    act(() => cvLink().click())
+    expect(trackAddToCv.mock.calls).toEqual([[m]])
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull()
+  })
+
+  it.each(['fr', 'ar'])('is not offered in %s, which CareerPulse doesn’t speak', (lang) => {
+    render(milestone('module:GD-3'), lang)
+    expect(cvLink()).toBeNull()
+    expect(container.textContent).not.toContain('CareerPulse')
   })
 })
 

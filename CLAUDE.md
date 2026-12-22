@@ -202,7 +202,22 @@ Every user-facing string goes in all three. Curriculum text itself comes from th
 CSV and stays in English by design. So do Clean Sheet's tables, headers included,
 and Select XI's squads and SQL. The games' sentences are in `src/i18n/`:
 `cleanSheetStrings.js` (`t.cleanSheet`), `selectXiStrings.js` (`t.selectXi`), and
-`gameStrings.js` (`t.games`) for what both say.
+`gameStrings.js` (`t.games`) for what both say. The one exception is "Add it to
+your CV", which shows in English only: its words are in `src/lib/careerPulse.js`.
+
+### "Add it to your CV"
+
+On the medal card, a link to CareerPulse, a separate app with a repo of its own,
+with the first line of a note written. The two repos keep this working between
+them, so change neither side alone:
+
+- Pace writes the sentence and sends it as `/from-pace#note=<sentence>`; after the
+  `#`, so it reaches no server. CareerPulse takes any sentence up to 300
+  characters and holds no list of modules (`src/lib/notes/fromPace.ts` there).
+- CareerPulse sends `cv-note-saved` to Pace's own GoatCounter site; the dashboard
+  reads it beside Pace's `cv-add-*`.
+- English only, because CareerPulse is. When it learns another language, move the
+  words into `translations.js` and offer the button in that one too.
 
 ### Clean Sheet
 
@@ -295,7 +310,8 @@ vendor script, DNT and GPC honoured, aggregate counts only.
   learners behind one address. So are the daily games', each sent by the move
   that ends the day's game and never for practice: `clean-sheet-found-N`, with
   how many of its three mistakes were found, and `select-xi-N-of-11`, with how
-  many were in the team, its goalkeeper among them.
+  many were in the team, its goalkeeper among them. And so is each tap on "Add it
+  to your CV": `cv-add-da-1` after module DA-1, `cv-add-da` after the whole program.
 - Event names are a contract with the dashboard. `readDay` in
   `src/metrics/model.js` reads every set the app has ever sent (its comment
   lists them); a new name needs a reading there, or its days read as empty.
@@ -360,11 +376,12 @@ GoatCounter API → scripts/metrics/collect.mjs (metrics.yml, every three hours;
   The Slack digest's link opens its week that way; a link, never a button
   (Slack sends a button's click to the app, which a webhook can't answer).
 - Visits lead the page and the digest: GoatCounter's own count (every path's
-  visits, events included), all but the finished daily games. `readDay` keeps
-  those apart (`sheets` for Clean Sheet, `teams` for Select XI), so the visits
+  visits, events included), all but the finished daily games and the steps
+  towards a CV. `readDay` keeps those apart (`sheets` for Clean Sheet, `teams` for
+  Select XI, `cv` for the taps and the notes saved), so the visits
   still compare with the months before they were counted; GoatCounter's own page
   counts them as visits and shows that many more. The page shows no number for
-  days before a game's first one counted (`gameSince`): Clean Sheet was out
+  days before the first of each was counted (`countedSince`): Clean Sheet was out
   before it was counted, so a 0 there would be false. The digest
   leads with the running total since counting began, to the day before it
   posts (the week's Thursday, on a Friday), then the week's own visits; the

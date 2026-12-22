@@ -15,8 +15,10 @@
  * GoatCounter visits: opens by one browser within 8 hours count once.
  * `clean-sheet-found-3` is a daily puzzle finished, with how many of its
  * three mistakes were found, and `select-xi-7-of-11` a daily SQL game finished,
- * with how many of the eleven were in the team: numbers of their own, never
- * part of the visits.
+ * with how many of the eleven were in the team. `cv-add-da-1` is a tap on "Add
+ * it to your CV" after finishing DA-1, and `cv-note-saved` a note that began
+ * with that button and was saved in CareerPulse, which sends it. All of these are
+ * numbers of their own, never part of the visits.
  *
  * THE STORED FILE (metrics.json on the `metrics` branch)
  *   { version: 1, site, updatedAt, firstDay, lastDay,
@@ -31,6 +33,10 @@ export const STATUSES = ['behind', 'on-track', 'ahead']
 const SHEET = /^clean-sheet-found-([0-3])$/
 /** A finished daily Select XI, by how many were in the team: the goalkeeper, then up to ten called up. */
 const TEAM = /^select-xi-([1-9]|1[01])-of-11$/
+/** A tap on "Add it to your CV", by the module finished, or by the program for the whole of it. */
+const CV_TAP = /^cv-add-(da|cc|gd)(-\d+)?$/
+/** A note begun with that button and saved in CareerPulse, a separate app. */
+const CV_SAVED = 'cv-note-saved'
 
 /* ---------- dates: 'YYYY-MM-DD' strings, computed in UTC ---------- */
 
@@ -211,6 +217,7 @@ export function readDay(counts = {}, program = 'da') {
   const paths = {}
   const sheets = { finished: 0, solved: 0, mistakes: 0 }
   const teams = { finished: 0, full: 0, called: 0 }
+  const cv = { taps: 0, saved: 0 }
   for (const [key, n] of Object.entries(counts)) {
     const found = SHEET.exec(key)?.[1]
     if (found) {
@@ -224,6 +231,14 @@ export function readDay(counts = {}, program = 'da') {
       teams.finished += n
       teams.full += inTeam === '11' ? n : 0
       teams.called += (Number(inTeam) - 1) * n
+      continue
+    }
+    if (CV_TAP.test(key)) {
+      cv.taps += n
+      continue
+    }
+    if (key === CV_SAVED) {
+      cv.saved += n
       continue
     }
     paths[key] = n
@@ -240,8 +255,9 @@ export function readDay(counts = {}, program = 'da') {
   return {
     active: Object.values(weeks).reduce((a, b) => a + b, 0),
     // GoatCounter's own count: every path's visits, events included, all but
-    // the finished daily games. They came five months into the count, and left
-    // in, they would read as more visits rather than as themselves.
+    // the finished daily games and the steps towards a CV. They came five months
+    // into the count, and left in, they would read as more visits rather than as
+    // themselves.
     visits: Object.values(paths).reduce((a, b) => a + b, 0),
     paths,
     // Daily Clean Sheets finished, how many of those had all three mistakes
@@ -252,6 +268,9 @@ export function readDay(counts = {}, program = 'da') {
     // players called up in all of them, goalkeepers left out: the same three
     // numbers as in a learner's own record.
     teams,
+    // Taps on "Add it to your CV", and the notes those became. Not learners:
+    // one may tap twice, or save the next day.
+    cv,
     status,
     weeks,
     weekStatus,
@@ -311,6 +330,7 @@ export function summarize(rows) {
       full: sum(rows, (r) => r.teams.full),
       called: sum(rows, (r) => r.teams.called),
     },
+    cv: { taps: sum(rows, (r) => r.cv.taps), saved: sum(rows, (r) => r.cv.saved) },
     learnerDays,
     peak: peak && peak.active > 0 ? { day: peak.day, active: peak.active } : null,
     // Unique learners: nothing identifies a learner from one day to the next,
@@ -400,10 +420,13 @@ export function visitKinds(paths) {
   return kinds
 }
 
-/** The first day on record with a finished `game` (`sheets` or `teams`), or null when none has been counted. */
-export const gameSince = (days, game) =>
+/**
+ * The first day on record on which `count` found anything, or null when none
+ * has: `countedSince(days, (d) => d.sheets.finished)`.
+ */
+export const countedSince = (days, count) =>
   Object.keys(days)
-    .filter((day) => readDay(days[day])[game].finished > 0)
+    .filter((day) => count(readDay(days[day])) > 0)
     .sort()[0] ?? null
 
 /** The change from `before` to `after` as a fraction (0.12 = +12%); null with nothing before. */

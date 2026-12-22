@@ -105,3 +105,12 @@ export function trackCleanSheet(found) {
 export function trackSelectXi(called) {
   send(`select-xi-${called}-of-11`, { everyHit: true })
 }
+
+/**
+ * One tap on "Add it to your CV", named by the module just finished
+ * (`cv-add-da-1`), or by the program when it is the whole of it (`cv-add-da`).
+ * Taps, not learners: someone who goes back and taps again is counted again.
+ */
+export function trackAddToCv({ code, program }) {
+  send(`cv-add-${(code ?? program).toLowerCase()}`, { everyHit: true })
+}

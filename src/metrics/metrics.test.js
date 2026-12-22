@@ -3,9 +3,9 @@ import {
   addDays,
   buildFile,
   collectDue,
+  countedSince,
   dayRange,
   digestDue,
-  gameSince,
   hitsToDays,
   isDay,
   lastCompleteDay,
@@ -264,8 +264,8 @@ describe('a stretch of days', () => {
     expect(s.sheets).toEqual({ finished: 8, solved: 5, mistakes: 17 })
     expect(before.sheets).toEqual({ finished: 0, solved: 0, mistakes: 0 })
     expect({ ...s, sheets: null }).toEqual({ ...before, sheets: null })
-    expect(gameSince(played, 'sheets')).toBe('2026-10-06')
-    expect(gameSince(days, 'sheets')).toBeNull()
+    expect(countedSince(played, (d) => d.sheets.finished)).toBe('2026-10-06')
+    expect(countedSince(days, (d) => d.sheets.finished)).toBeNull()
   })
 
   it('counts finished Select XI teams on their own too, without their goalkeepers', () => {
@@ -281,10 +281,27 @@ describe('a stretch of days', () => {
     expect(s.sheets.finished).toBe(1)
     expect(before.teams).toEqual({ finished: 0, full: 0, called: 0 })
     expect({ ...s, sheets: null, teams: null }).toEqual({ ...before, sheets: null, teams: null })
-    expect(gameSince(played, 'teams')).toBe('2026-10-06')
-    expect(gameSince(played, 'sheets')).toBe('2026-10-07')
+    expect(countedSince(played, (d) => d.teams.finished)).toBe('2026-10-06')
+    expect(countedSince(played, (d) => d.sheets.finished)).toBe('2026-10-07')
     // Nothing else is taken for one: it stays among the visits, where it would be seen.
     expect(readDay({ 'select-xi-12-of-11': 1, 'select-xi-0-of-11': 1, 'select-xi': 1 })).toMatchObject({ visits: 3, teams: { finished: 0 } })
+  })
+
+  it('counts taps on "Add it to your CV" and the notes they became on their own too', () => {
+    const tapped = {
+      ...days,
+      '2026-10-06': { ...days['2026-10-06'], 'cv-add-da-1': 4, 'cv-add-gd-10': 1, 'cv-add-da': 2 },
+      // Notes saved the day after their taps.
+      '2026-10-07': { 'cv-note-saved': 3 },
+    }
+    const before = summarize(series(days, '2026-10-05', '2026-10-08'))
+    const s = summarize(series(tapped, '2026-10-05', '2026-10-08'))
+    expect(s.cv).toEqual({ taps: 7, saved: 3 })
+    expect(before.cv).toEqual({ taps: 0, saved: 0 })
+    expect({ ...s, cv: null }).toEqual({ ...before, cv: null })
+    expect(countedSince(tapped, (d) => d.cv.taps)).toBe('2026-10-06')
+    expect(countedSince(tapped, (d) => d.cv.saved)).toBe('2026-10-07')
+    expect(readDay({ 'cv-add-xx-1': 1, 'cv-add-': 1, 'cv-note': 1 })).toMatchObject({ visits: 3, cv: { taps: 0, saved: 0 } })
   })
 
   it('counts learner-days over every day in it, empty days too', () => {
@@ -450,11 +467,11 @@ describe('the Friday digest', () => {
     expect(JSON.stringify(msg)).toContain('counted from 2 Oct 2026 to Tuesday 13 Oct')
   })
 
-  it('leaves the daily games finished out of its visits, and says so', () => {
-    const played = { ...days, '2026-10-12': { ...days['2026-10-12'], 'clean-sheet-found-3': 7, 'select-xi-11-of-11': 4 } }
+  it('leaves the daily games finished and the steps towards a CV out of its visits, and says so', () => {
+    const played = { ...days, '2026-10-12': { ...days['2026-10-12'], 'clean-sheet-found-3': 7, 'select-xi-11-of-11': 4, 'cv-add-da-1': 3, 'cv-note-saved': 2 } }
     const d = weeklyDigest(played, '2026-10-16')
     expect(d).toEqual(weeklyDigest(days, '2026-10-16'))
-    expect(digestMessage(d).blocks.at(-1).elements[0].text).toMatch(/^Visits are every page view and event GoatCounter recorded, except finished daily games \(Clean Sheet and Select XI\), counted from /)
+    expect(digestMessage(d).blocks.at(-1).elements[0].text).toMatch(/^Visits are every page view and event GoatCounter recorded, except finished daily games \(Clean Sheet and Select XI\) and steps towards a CV, counted from /)
   })
 
   it('says where the total stops, not "so far", when collecting stopped before the week ended', () => {

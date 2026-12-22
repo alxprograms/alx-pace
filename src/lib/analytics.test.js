@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
-import { pacingEvents, trackAppOpen, trackCleanSheet, trackPacingDaily, trackSelectXi } from './analytics'
+import { pacingEvents, trackAddToCv, trackAppOpen, trackCleanSheet, trackPacingDaily, trackSelectXi } from './analytics'
 
 /*
   The daily pacing snapshot. Program, week and pace used to be separate
@@ -88,9 +88,26 @@ describe('a finished daily game', () => {
     try {
       trackCleanSheet(3)
       trackSelectXi(11)
+      trackAddToCv({ code: 'DA-1', program: 'da' })
       expect(hits).toHaveLength(0)
     } finally {
       delete window.navigator[signal]
     }
+  })
+})
+
+describe('a tap on "Add it to your CV"', () => {
+  it('is one event, counted every time, that says after which module', () => {
+    trackAddToCv({ code: 'DA-1', program: 'da' })
+    trackAddToCv({ code: 'DA-1', program: 'da' })
+    trackAddToCv({ code: 'GD-10', program: 'gd' })
+    // The whole program has no module code.
+    trackAddToCv({ code: null, program: 'da' })
+    expect(hits.map((u) => [u.searchParams.get('p'), u.searchParams.get('e'), u.searchParams.get('ns')])).toEqual([
+      ['cv-add-da-1', 'true', 'true'],
+      ['cv-add-da-1', 'true', 'true'],
+      ['cv-add-gd-10', 'true', 'true'],
+      ['cv-add-da', 'true', 'true'],
+    ])
   })
 })
