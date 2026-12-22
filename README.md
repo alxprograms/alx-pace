@@ -153,7 +153,8 @@ public, like the repo.
 ```
 GoatCounter ──API──▶ .github/workflows/metrics.yml (daily 05:23 UTC, and Fridays 00:03 WAT)
                        ├─ scripts/metrics/collect.mjs → metrics.json on the `metrics` branch
-                       └─ scripts/metrics/digest.mjs → Slack, once a week (digest.json)
+                       ├─ scripts/metrics/digest.mjs → Slack, once a week (digest.json)
+                       └─ scripts/metrics/sheets.mjs → Google Sheets, once a week (sheets.json)
 metrics.json ──raw.githubusercontent.com──▶ /metrics/ (the dashboard page)
 ```
 
@@ -168,14 +169,29 @@ after that run's numbers are pushed, so its *Open the dashboard* link finds
 its week. It leads with every visit since counting began on 20 July, up to
 the day before it posts (GoatCounter's running total), then the week's own
 visits. The link is a plain link, not a button: Slack sends a button's click
-to the app, and a webhook has nothing to answer it with. GitHub can start a
-scheduled run late, or skip it when busy; then the next morning's run posts
-it instead: the last week posted is kept in `digest.json` beside the numbers.
+to the app, and a webhook has nothing to answer it with.
+
+**That is when it is due, not when it arrives.** GitHub starts scheduled runs
+when it has room: from October to December 2026 the daily run started
+between 4 and 24 hours after its time, later each month (5 hours in October,
+8 in November and 12 in December, in the middle of the range). Whichever run
+comes first on the Friday posts the week, once: the last week posted is kept
+in `digest.json` beside the numbers. *Run workflow* starts within seconds, so
+a clock outside GitHub that calls it is the way to a fixed hour.
 
 GoatCounter's days are UTC's, so its Thursday runs on to 01:00 WAT. The
 digest counts the week to midnight WAT; the hour after comes in with the
 next morning's numbers, so the dashboard's Thursday can end up a few visits
 above the digest's.
+
+The same run sends the numbers to a Google Sheet, for a teammate's own pivots
+and charts: four tabs, rewritten whole each time. **Weekly** (one row per
+Friday-to-Thursday week: visits, page views, learner-days, the unique-learner
+range, pace, how the app was opened), **Daily** (one row per day), **Raw
+counts** (every count GoatCounter returned, by day and path) and **About**
+(what each number means). Every other tab in the sheet is left alone. Like
+the digest it goes once a week, and the next morning's run catches up a
+Friday that failed (`sheets.json` keeps the last week sent).
 
 The dashboard is its own build (`vite.metrics.config.js`), run by `npm run
 build` after the app's, into `dist/metrics/`. Built apart, it can't change a
@@ -192,9 +208,32 @@ single file of the app's.
    day since 20 July and posts the last full week's digest, Friday to
    Thursday. (Tick *Post the last full week's Slack digest again* to repeat
    one already posted.)
+4. For Google Sheets, the owner of the sheet that should get the numbers.
+   A personal Google account works; a company Google Workspace can forbid
+   the *Anyone* in step 3.
+   1. *Extensions → Apps Script*. Replace everything in `Code.gs` with
+      [`scripts/metrics/sheets-webhook.gs`](scripts/metrics/sheets-webhook.gs).
+   2. Set `TOKEN` at its top to a long random string, 32 letters and digits
+      or more, from a password generator. Save.
+   3. *Deploy → New deployment → Select type: Web app*. *Execute as: Me*,
+      *Who has access: Anyone*. Deploy, and choose *Authorize access*.
+      Google may say it *hasn't verified this app*: it is the script you just
+      pasted. Choose *Advanced → Go to … (unsafe) → Allow*.
+   4. Copy the web app URL (it ends in `/exec`) and add it as the secret
+      `SHEETS_WEBHOOK_URL`, followed by `?token=` and the token:
+      `https://script.google.com/macros/s/…/exec?token=…`.
+   5. *Run workflow* with *Send the Google Sheets export* ticked to fill the
+      sheet now, rather than on Friday.
 
-Without the key the job collects nothing and says so; without the webhook it
-prints the digest in the log. Neither turns the run red.
+   After changing the script, *Deploy → Manage deployments → Edit → Version:
+   New version*: the URL stays the same, but keeps running the old code until
+   then. Opening the URL in a browser says whether the script is listening
+   and its token is set, and nothing else.
+
+Without the key the job collects nothing and says so; without a webhook it
+prints what it would have sent in the log. None of them turns the run red;
+a webhook that refuses (a wrong token, a deployment not open to *Anyone*)
+does, with the numbers kept.
 
 **Working on it locally:**
 
@@ -203,6 +242,7 @@ mkdir -p metrics-data                                         # git-ignored, as 
 node scripts/metrics/sample.mjs > metrics-data/metrics.json   # made-up data (--today to move it)
 npm run dev                          # then open /metrics/?data=/metrics-data/metrics.json
 node scripts/metrics/digest.mjs --dir metrics-data --dry-run  # the Slack message, printed
+node scripts/metrics/sheets.mjs --dir metrics-data --dry-run  # the sheet's tabs, summed up
 ```
 
 `?data=` works only under `npm run dev`, so the public page can't be pointed at
@@ -424,11 +464,13 @@ src/
 │   ├── model.js             #   counts → days → summaries, the Friday digest (pure)
 │   ├── goatcounter.js       #   GoatCounter API client (paging, rate limits)
 │   ├── slack.js             #   the digest as a Slack message
+│   ├── sheets.js            #   the numbers as Google Sheets tabs (pure)
 │   └── dashboard/           #   the /metrics/ page (its own entry, styles and charts)
 ├── App.jsx                  # state machine wiring it all together
 └── main.jsx
 metrics/index.html           # the dashboard's HTML entry (its own build: vite.metrics.config.js)
-scripts/metrics/             # collect.mjs, digest.mjs, sample.mjs (run by metrics.yml)
+scripts/metrics/             # collect.mjs, digest.mjs, sheets.mjs, sample.mjs (run by metrics.yml),
+                             # and sheets-webhook.gs, the Apps Script pasted into the sheet
 ```
 
 ---

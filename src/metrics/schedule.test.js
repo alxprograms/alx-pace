@@ -56,6 +56,12 @@ describe('the Friday digest’s schedule', () => {
     expect(new Date(fire).getTime() - Date.parse(`${todayWAT(new Date(fire))}T00:00:00+01:00`)).toBeLessThan(3_600_000)
   })
 
+  it('sends Google Sheets the same week, by the same clock', async () => {
+    const fire = weeklyFire(CRONS.find((c) => c[4] !== '*'))
+    const { stdout } = await run(process.execPath, ['scripts/metrics/sheets.mjs', '--dir', dir, '--dry-run', '--now', fire], { cwd: ROOT })
+    expect(stdout).toMatch(/^Week of 2026-10-09 to 2026-10-15; days to 2026-10-15\./)
+  })
+
   it('posts the week just ended from that run, and the same week from the morning run after it', async () => {
     const fire = weeklyFire(CRONS.find((c) => c[4] !== '*'))
     expect(await digestAt(fire)).toMatch(/^ALX Pace · Data Analytics · week of 9 Oct – 15 Oct 2026:/)

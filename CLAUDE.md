@@ -238,6 +238,7 @@ GoatCounter API → scripts/metrics/collect.mjs (metrics.yml, daily 05:23 UTC,
                   and Thursdays 23:03 UTC = Fridays 00:03 WAT)
   → metrics.json on the `metrics` branch → metrics/index.html reads it
   Fridays 00:03 WAT: scripts/metrics/digest.mjs → Slack incoming webhook
+                     scripts/metrics/sheets.mjs → Apps Script web app → Google Sheet
 ```
 
 - Its own Vite build (`vite.metrics.config.js`, run by `npm run build` after the
@@ -255,6 +256,10 @@ GoatCounter API → scripts/metrics/collect.mjs (metrics.yml, daily 05:23 UTC,
   the last week posted is in `digest.json` on the `metrics` branch. The
   numbers are pushed before it posts, so its link opens a week already
   published; keep that order.
+- Those times are when the runs are due. GitHub started this repository's
+  daily run 4 to 24 hours late from October to December 2026, so nothing may
+  assume the hour a run starts, and no wording may promise it. A
+  `workflow_dispatch` run starts within seconds.
 - The digest's day, and the dashboard's last complete day, are West Africa's
   (`todayWAT`, `lastCompleteDay` in `model.js`; UTC+1, no DST), never UTC's:
   by UTC the Friday run is still on Thursday, and would post the week
@@ -266,8 +271,21 @@ GoatCounter API → scripts/metrics/collect.mjs (metrics.yml, daily 05:23 UTC,
   bare date: GoatCounter reads a date as that day's midnight and keeps the
   hours up to it, so the day the job runs came back with one hour, and the
   Friday run would have posted Thursday nearly empty.
-- Secrets `GOATCOUNTER_API_KEY` (read-only stats key) and `SLACK_WEBHOOK_URL`
-  are the owner's to add. Without them each step is a logged no-op, never red.
+- Secrets `GOATCOUNTER_API_KEY` (read-only stats key), `SLACK_WEBHOOK_URL`
+  and `SHEETS_WEBHOOK_URL` are the owner's to add. Without them each step is
+  a logged no-op, never red.
+- The Google Sheets export (`src/metrics/sheets.js`) follows the digest's
+  clock and once-a-week rule (`sheets.json` beside `digest.json`) and its
+  counting rules: exact counts, learner-days never labelled learners, Data
+  Analytics' learners with visits for all of Pace. It goes to the Apps Script
+  in `scripts/metrics/sheets-webhook.gs`, which the sheet's owner pastes in
+  and deploys; a change to it does nothing until they paste it again and
+  deploy a new version, so keep its payload contract (`version: 1`, typed
+  columns) backward compatible or say so in the PR. The script rewrites only
+  the export's four tabs, whole. Every text cell goes in behind an
+  apostrophe: GoatCounter paths are whatever a stranger's beacon says, and a
+  path starting with `=` would otherwise run as a formula. The secret's
+  `?token=` is checked by the script, so never print the URL.
 - What the page shows lives in its address (`src/metrics/dashboard/range.js`):
   `?range=7|30|90|all` or `?from=&to=` days, clamped to the days on record.
   The Slack digest's link opens its week that way; a link, never a button

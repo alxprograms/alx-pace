@@ -398,8 +398,8 @@ export function weeklyDigest(days, today, program = 'da') {
 }
 
 /**
- * Whether the weekly digest should be posted: its week is later than the last
- * one posted (`posted`, that week's first day, or null for none yet), or it is
- * asked for again.
+ * Whether the weekly digest should be posted, or the week's Google Sheets
+ * export sent: its week is later than the last one sent (`posted`, that
+ * week's first day, or null for none yet), or it is asked for again.
  */
 export const digestDue = (posted, digest, force = false) => force || !posted || posted < digest.from

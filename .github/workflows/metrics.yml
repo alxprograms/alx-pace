@@ -2,18 +2,20 @@ name: Learner metrics
 
 # Reads the app's anonymous GoatCounter counts back through its API every
 # morning, keeps them in metrics.json on the `metrics` branch (never `main`,
-# which would redeploy the app and tag a rollback point daily), and posts
-# the week's digest to Slack: just after midnight on Fridays, West Africa
-# Time, or on the first run after it when that one failed or was skipped.
-# The dashboard at https://alxprograms.github.io/alx-pace/metrics/ reads the
-# same file.
+# which would redeploy the app and tag a rollback point daily), and sends
+# the week's numbers on: the digest to Slack and the tabs to Google Sheets,
+# due just after midnight on Fridays, West Africa Time, and sent by the first
+# run to start from then. The dashboard at
+# https://alxprograms.github.io/alx-pace/metrics/ reads the same file.
 #
 # Secrets, added by the repository owner (Settings → Secrets → Actions):
 #   GOATCOUNTER_API_KEY  a GoatCounter API key with "Read statistics" only
 #   SLACK_WEBHOOK_URL    a Slack incoming webhook for the digest's channel
-# Without the first, the job collects nothing and says so; without the
-# second, it prints the digest in the log instead of posting it. Neither
-# turns the run red.
+#   SHEETS_WEBHOOK_URL   the sheet's Apps Script web app, ending ?token=…
+#                        (scripts/metrics/sheets-webhook.gs has the steps)
+# Without the first, the job collects nothing and says so; without either
+# of the others, it prints what it would have sent in the log instead. None
+# of them turns the run red.
 
 on:
   schedule:
@@ -21,13 +23,17 @@ on:
     - cron: '23 5 * * *'
     # Thursdays 23:03 UTC = Fridays 00:03 West Africa Time: collects the
     # Thursday just ended there and posts the Friday-to-Thursday digest.
-    # GitHub can start a scheduled run late, or skip it when busy; the next
-    # morning's run then posts it.
+    # GitHub starts scheduled runs hours late (README has the figures), or
+    # skips them: whichever run comes first on the Friday sends the week.
     - cron: '3 23 * * 4'
   workflow_dispatch:
     inputs:
       digest:
         description: Post the last full week's Slack digest again
+        type: boolean
+        default: false
+      sheets:
+        description: Send the Google Sheets export, even if this week's was sent
         type: boolean
         default: false
 
@@ -101,8 +107,19 @@ jobs:
           FORCE: ${{ inputs.digest }}
         run: node scripts/metrics/digest.mjs --dir metrics-data
 
-      # digest.json: which week went to Slack, so it isn't posted twice.
-      - name: Record the digest posted
+      # Once a week too, caught up the same way, from the same numbers
+      # (sheets.json keeps the last week sent). Run whatever the digest did:
+      # Slack refusing it doesn't hold back the sheet.
+      - name: Send the week's numbers to Google Sheets, once
+        if: ${{ !cancelled() && steps.collect.outcome == 'success' }}
+        env:
+          SHEETS_WEBHOOK_URL: ${{ secrets.SHEETS_WEBHOOK_URL }}
+          FORCE: ${{ inputs.sheets }}
+        run: node scripts/metrics/sheets.mjs --dir metrics-data
+
+      # digest.json and sheets.json: which week went to Slack and to the
+      # sheet, so neither is sent twice.
+      - name: Record what was sent
         if: always() && steps.worktree.outcome == 'success'
         working-directory: metrics-data
         run: |
@@ -112,10 +129,10 @@ jobs:
           fi
           git add -A
           if git diff --cached --quiet; then
-            echo "No digest posted."
+            echo "Nothing sent."
             exit 0
           fi
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit --quiet -m "Slack digest posted $(date -u +%F)"
+              commit --quiet -m "Weekly digest and sheet sent $(date -u +%F)"
           git push --quiet origin HEAD:refs/heads/metrics
