@@ -217,6 +217,64 @@ describe('a game', () => {
   })
 })
 
+describe('the anonymous count', () => {
+  const { hits, misses } = answers(1)
+  let sent
+
+  beforeEach(() => {
+    sent = []
+    vi.stubEnv('PROD', true)
+    vi.stubGlobal('fetch', (url) => {
+      const path = new URL(url).searchParams.get('p')
+      if (path.startsWith('clean-sheet')) sent.push(path)
+      return Promise.resolve()
+    })
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  it('is sent once, by the flag that finishes the day’s sheet', () => {
+    render()
+    click(row())
+    flag(misses[0])
+    flag(hits[0])
+    flag(hits[1])
+    expect(sent).toEqual([])
+    flag(hits[2])
+    expect(sent).toEqual(['clean-sheet-found-3'])
+    // Looked at again, now and after a reload, it is the same finished sheet.
+    click(button('', game()))
+    click(row())
+    act(() => root.unmount())
+    root = createRoot(container)
+    render()
+    click(row())
+    click(cell(hits[0]))
+    expect(sent).toHaveLength(1)
+  })
+
+  it('says how many were found when the third miss ends it, on a sheet begun earlier', () => {
+    render({ ...LEARNER, 'alx-clean-sheet': { 1: [[...hits[0], 1], [...misses[0], 0], [...misses[1], 0]] } })
+    click(row())
+    flag(misses[2])
+    expect(sent).toEqual(['clean-sheet-found-1'])
+  })
+
+  it('leaves out practice tables', () => {
+    render()
+    click(row())
+    click(button('Hard', game()))
+    for (const at of [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [2, 1], [3, 0], [3, 1], [4, 0]]) {
+      click(cell(at))
+      if (flagButton()) click(flagButton())
+    }
+    expect(button('Another one', game())).toBeTruthy()
+    expect(sent).toEqual([])
+  })
+})
+
 describe('practice tables', () => {
   it('play the same, and are never saved', () => {
     render()

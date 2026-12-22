@@ -15,6 +15,7 @@ import {
   readDay,
   readFile,
   series,
+  sheetsSince,
   summarize,
   thursdayBefore,
   todayWAT,
@@ -237,6 +238,22 @@ describe('a stretch of days', () => {
     })
   })
 
+  it('counts finished Clean Sheets on their own, never as visits', () => {
+    const played = {
+      ...days,
+      '2026-10-06': { ...days['2026-10-06'], 'clean-sheet-found-3': 4, 'clean-sheet-found-1': 2 },
+      '2026-10-07': { 'clean-sheet-found-3': 1, 'clean-sheet-found-0': 1 },
+    }
+    const before = summarize(series(days, '2026-10-05', '2026-10-08'))
+    const s = summarize(series(played, '2026-10-05', '2026-10-08'))
+    // Five with all three found, two with one, one with none.
+    expect(s.sheets).toEqual({ finished: 8, solved: 5, mistakes: 17 })
+    expect(before.sheets).toEqual({ finished: 0, solved: 0, mistakes: 0 })
+    expect({ ...s, sheets: null }).toEqual({ ...before, sheets: null })
+    expect(sheetsSince(played)).toBe('2026-10-06')
+    expect(sheetsSince(days)).toBeNull()
+  })
+
   it('counts learner-days over every day in it, empty days too', () => {
     const s = summarize(series(days, '2026-10-05', '2026-10-08'))
     expect(s.days).toBe(4)
@@ -398,6 +415,13 @@ describe('the Friday digest', () => {
     const msg = digestMessage(d)
     expect(msg.blocks[1].text.text.split('\n')[0]).toBe('*450* visits on GoatCounter so far, since counting began on 2 Oct 2026')
     expect(JSON.stringify(msg)).toContain('counted from 2 Oct 2026 to Tuesday 13 Oct')
+  })
+
+  it('leaves finished Clean Sheets out of its visits, and says so', () => {
+    const played = { ...days, '2026-10-12': { ...days['2026-10-12'], 'clean-sheet-found-3': 7 } }
+    const d = weeklyDigest(played, '2026-10-16')
+    expect(d).toEqual(weeklyDigest(days, '2026-10-16'))
+    expect(digestMessage(d).blocks.at(-1).elements[0].text).toMatch(/^Visits are every page view and event GoatCounter recorded, except finished Clean Sheets, counted from /)
   })
 
   it('says where the total stops, not "so far", when collecting stopped before the week ended', () => {

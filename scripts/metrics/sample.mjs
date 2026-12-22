@@ -10,8 +10,9 @@
  * the app has sent three sets of daily events (see readDay in
  * src/metrics/model.js), so the sample does too, and the dashboard is checked
  * against all three. A weekday rhythm, a cohort moving week by week through
- * Data Analytics, a pace mix, installed and browser opens. Never committed to
- * the `metrics` branch.
+ * Data Analytics, a pace mix, installed and browser opens, and from the day
+ * counting them began, finished Clean Sheets. Never committed to the `metrics`
+ * branch.
  */
 import { addDays, buildFile, dayRange, STATUSES, todayUTC } from '../../src/metrics/model.js'
 import { COLLECT_FROM } from '../../src/metrics/config.js'
@@ -20,9 +21,10 @@ import { stringifyFile } from './io.mjs'
 const args = process.argv.slice(2)
 const to = args.includes('--today') ? args[args.indexOf('--today') + 1] : todayUTC()
 
-// When each set of events began (the third is this change's; a guess at its deploy).
+// When each set of events began, and the count of finished Clean Sheets.
 const PROGRAM_FROM = '2026-10-04'
 const SINGLE_FROM = '2026-10-12'
+const SHEETS_FROM = '2026-12-23'
 
 let seed = 42
 const rand = () => ((seed = (seed * 1664525 + 1013904223) % 2 ** 32) / 2 ** 32)
@@ -55,6 +57,13 @@ dayRange(COLLECT_FROM, to).forEach((day, i) => {
       counts[`week-${w}`] = n
       STATUSES.forEach((s, k) => parts[k] > 0 && (counts[`status-${s}`] = (counts[`status-${s}`] ?? 0) + parts[k]))
     }
+  }
+  if (day >= SHEETS_FROM) {
+    const finished = Math.round(active * (0.25 + rand() * 0.2))
+    const solved = Math.round(finished * (0.6 + rand() * 0.2))
+    counts['clean-sheet-found-3'] = solved
+    counts['clean-sheet-found-2'] = Math.ceil((finished - solved) / 2)
+    counts['clean-sheet-found-1'] = Math.floor((finished - solved) / 2)
   }
   days[day] = Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 0))
 })

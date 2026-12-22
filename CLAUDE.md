@@ -245,7 +245,9 @@ vendor script, DNT and GPC honoured, aggregate counts only.
   on it.)
 - The daily event is sent with `ns=true` (count every hit): the app already
   sends it once a day, and GoatCounter's own 8-hour sessions would merge
-  learners behind one address.
+  learners behind one address. So is `clean-sheet-found-N`, sent by the flag
+  that finishes the day's Clean Sheet (never a practice table), with how many of
+  its three mistakes were found.
 - Event names are a contract with the dashboard. `readDay` in
   `src/metrics/model.js` reads every set the app has ever sent (its comment
   lists them); a new name needs a reading there, or its days read as empty.
@@ -292,7 +294,11 @@ GoatCounter API → scripts/metrics/collect.mjs (metrics.yml, daily 05:23 UTC,
   The Slack digest's link opens its week that way; a link, never a button
   (Slack sends a button's click to the app, which a webhook can't answer).
 - Visits lead the page and the digest: GoatCounter's own count (every path's
-  visits, events included), which is what its dashboard shows. The digest
+  visits, events included), all but the finished Clean Sheets. `readDay` keeps
+  those apart as a number of their own, so the visits still compare with the
+  months before they were counted; GoatCounter's own page counts them as visits
+  and shows that many more. The page shows no number for days before the first
+  one counted, since the puzzle was already out. The digest
   leads with the running total since counting began, to the day before it
   posts (the week's Thursday, on a Friday), then the week's own visits; the
   page counts the days picked.
