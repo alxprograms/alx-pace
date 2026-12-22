@@ -135,7 +135,7 @@ describe('the first week, before anything in the program is ticked', () => {
     )
   })
 
-  it('keeps the card’s figures and quote, and its focus on a setup step', () => {
+  it('keeps the card’s figures, and its focus on a setup step', () => {
     render({ program: 'da', startDate: iso(-2) })
     expect(status().textContent).toContain(en.weekOf(1, 14))
     expect(status().textContent).toContain(en.doneThisWeek(0, 5))

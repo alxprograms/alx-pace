@@ -4,12 +4,10 @@ import {
   ArrowDown,
   CheckCircle2,
   CircleCheckBig,
-  Quote,
   RefreshCcw,
   Zap,
 } from 'lucide-react'
 import SteadyText, { widestCounts } from './SteadyText'
-import { quoteForDate } from '../lib/quotes'
 import { perDayToClear } from '../lib/paceStatus'
 import { useLang } from '../i18n/LanguageContext'
 
@@ -49,8 +47,8 @@ const VARIANTS = {
 
 /**
  * Glanceable "where you're at" message: behind / on-track / ahead, what's left
- * this week, overall progress in one line, and the deterministic quote of the
- * day.
+ * this week and overall progress in one line, over a foot of its own for
+ * `children`: the way in to the day's Clean Sheet.
  *
  * `progress` is the same { completed, total, percent } the progress card gets.
  * Passing that one object to both is what keeps the two from ever disagreeing.
@@ -72,12 +70,12 @@ const VARIANTS = {
 export default function PaceStatusCard({
   paceStatus,
   progress,
-  today = new Date(),
   headingRef,
   onCatchUp,
   aheadRoom = 0,
+  children,
 }) {
-  const { t, lang } = useLang()
+  const { t } = useLang()
   const offerCatchUp =
     Boolean(onCatchUp) && paceStatus?.status === 'behind' && !paceStatus.isBuffer
   // What a catch-up week had open on arrival: the longest its headline gets
@@ -198,15 +196,11 @@ export default function PaceStatusCard({
         </div>
       </div>
 
-      {/*
-        Upright, set apart by its rule and quote mark. It was italic, but no
-        italic face is loaded, so browsers slanted the upright letters
-        themselves, and a faked slant warps Arabic script.
-      */}
-      <p className="mt-3 flex items-start gap-1.5 border-t border-navy-900/10 pt-2.5 text-xs text-ink-soft dark:border-white/10 dark:text-paper/75">
-        <Quote size={12} className="mt-0.5 flex-none" aria-hidden="true" />
-        <span>{quoteForDate(today, lang)}</span>
-      </p>
+      {children && (
+        <div className="-mb-2 mt-3 border-t border-navy-900/10 pt-1.5 dark:border-white/10">
+          {children}
+        </div>
+      )}
     </section>
   )
 }

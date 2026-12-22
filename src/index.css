@@ -166,6 +166,15 @@
     outline-color: #c4e878;
   }
 
+  /*
+    Clean Sheet's table and cards are white paper in both themes, on that navy,
+    so the ring on them is cobalt in both. As strong as the dark theme's lime
+    rule above, and after it.
+  */
+  html .on-paper :focus-visible {
+    outline-color: #0452f0;
+  }
+
   /* Honor the platform reduce-motion preference. */
   @media (prefers-reduced-motion: reduce) {
     html {
@@ -199,6 +208,43 @@
   /* Minimum 44px tap target for accessibility on phones. */
   .tap-target {
     @apply min-h-[44px] min-w-[44px];
+  }
+
+  /*
+    Clean Sheet's ground, all of it drawn here so nothing is downloaded: night
+    sky, a crowd of dots with the odd phone light, a white goal with its net,
+    and mown grass.
+  */
+  .pitch-sky {
+    background: linear-gradient(theme('colors.navy.950'), theme('colors.navy.800') 70%);
+  }
+
+  .pitch-crowd {
+    clip-path: polygon(0 22%, 50% 0, 100% 22%, 100% 100%, 0 100%);
+    background:
+      radial-gradient(circle at 6px 6px, #6f86c8 2.4px, transparent 2.8px) 0 0 / 19px 17px,
+      radial-gradient(circle at 15px 14px, #4a62ab 2.4px, transparent 2.8px) 0 0 / 19px 17px,
+      radial-gradient(circle at 25px 23px, theme('colors.lime.400') 2.6px, transparent 3px) 0 0 /
+        95px 68px,
+      #13276f;
+  }
+
+  .pitch-goal {
+    background:
+      linear-gradient(#fff 55%, #b9c5e2) top / 100% 8px no-repeat,
+      linear-gradient(90deg, #fff 55%, #b9c5e2) left / 8px 100% no-repeat,
+      linear-gradient(90deg, #fff 55%, #b9c5e2) right / 8px 100% no-repeat,
+      repeating-linear-gradient(45deg, rgb(235 246 255 / 0.24) 0 1px, transparent 1px 13px),
+      repeating-linear-gradient(-45deg, rgb(235 246 255 / 0.24) 0 1px, transparent 1px 13px),
+      rgb(2 11 51 / 0.72);
+  }
+
+  .pitch-grass {
+    background: repeating-linear-gradient(
+      100deg,
+      theme('colors.alxgreen.700') 0 90px,
+      #016b37 90px 180px
+    );
   }
 }
 

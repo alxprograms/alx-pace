@@ -178,6 +178,9 @@ across, and the rules encode real reasoning:
   which can only ever produce a *prompt*, never a claim.
 - **`alx-metrics-day` never travels** — it would hide a learner's first day on the
   new origin from the analytics.
+- **`alx-tick-dates` and `alx-clean-sheet` don't travel**: both are newer than the
+  old address, so nobody arriving from it has either. A bridge for a future move
+  must carry both; neither can be rebuilt.
 - **`program` never travels — it is derived.** Everyone at the old address was a
   DA learner, so `applyHandoff` pins `program='da'` when it brings progress and
   no program is chosen here (absent or `''`). `main.jsx` runs the handoff
@@ -194,7 +197,23 @@ language codes are valid — validate against `Object.keys(translations)`, never
 hardcoded list. Arabic sets `dir: 'rtl'`, applied to `<html>` by `LanguageContext`.
 
 Every user-facing string goes in all three. Curriculum text itself comes from the
-CSV and stays in English by design.
+CSV and stays in English by design. So do Clean Sheet's tables, headers included;
+its sentences are in `src/i18n/cleanSheetStrings.js`, served as `t.cleanSheet`.
+
+### Clean Sheet
+
+The daily puzzle. `cleanSheetTables.js` makes a table and its three mistakes from
+a number alone, so every phone gets the same sheet with nothing downloaded.
+
+- **Any change to what it generates changes every sheet**, today's included. Each
+  flag is saved with its verdict, so past results survive, but a sheet someone is
+  halfway through no longer matches the cells they flagged.
+- **Nobody reviews a sheet before learners see it.** `cleanSheetTables.test.js`
+  does: a referee that is never told what was planted must find exactly the three
+  mistakes, on four years of daily sheets and 3,000 practice ones. A new table or
+  mistake needs its rule in that referee, and a sentence in all three languages.
+- `#clean-sheet` in the address is whether it is open (`useHashOpen`), so the Back
+  button closes it and a shared link opens it.
 
 ### PWA and reminders
 

@@ -12,9 +12,11 @@ import {
 import { computePaceStatus } from './lib/paceStatus'
 import { saveReminderState } from './lib/reminderStore'
 import { trackAppOpen, trackPacingDaily } from './lib/analytics'
+import { CLEAN_SHEET_HASH } from './lib/cleanSheet'
 import { useLang } from './i18n/LanguageContext'
 import { useLearnerProfile } from './hooks/useLearnerProfile'
 import { useTheme } from './hooks/useTheme'
+import { useHashOpen } from './hooks/useHashOpen'
 import { useLocalStorage } from './hooks/useLocalStorage'
 
 import AlxLogo from './components/AlxLogo'
@@ -32,6 +34,8 @@ import CountdownState from './components/CountdownState'
 import GraduationState from './components/GraduationState'
 import StartDatePrompt from './components/StartDatePrompt'
 import Footer from './components/Footer'
+import CleanSheet from './components/CleanSheet'
+import CleanSheetRow from './components/CleanSheetRow'
 import { MilestoneCelebration } from './components/MilestoneCelebration'
 
 export default function App() {
@@ -50,6 +54,8 @@ export default function App() {
     updateStartDate,
     toggleLesson,
     setLessonsCompleted,
+    cleanSheets,
+    flagCleanSheet,
     resetProfile,
   } = useLearnerProfile()
 
@@ -292,7 +298,8 @@ export default function App() {
   const tickWeeksBefore = useCallback(() => {
     const ids = earlierWeeks.items.filter((l) => !completedSet.has(l.id)).map((l) => l.id)
     const crossed = milestonesCrossed(schedule, completedSet, ids, program, celebrated)
-    setLessonsCompleted(ids, true)
+    // Finished on ALX some earlier day, so not dated today (tickDates.js).
+    setLessonsCompleted(ids, true, { dated: false })
     if (crossed.length > 0) {
       setCelebrated((prev) => [...(Array.isArray(prev) ? prev : []), ...crossed])
     }
@@ -333,6 +340,10 @@ export default function App() {
     }
     dismissMilestone()
   }, [manualMilestone, milestone, dismissMilestone])
+
+  // The day's Clean Sheet, over the page. A celebration waits for it to close:
+  // a shared link can open it on arrival, with a milestone still to be shown.
+  const [cleanSheetOpen, openCleanSheet, closeCleanSheet] = useHashOpen(CLEAN_SHEET_HASH)
 
   // See takeStep. Declared after shownMilestone, which it reads: a milestone
   // dialogue that the step brought up (switching to a program with a module
@@ -447,18 +458,20 @@ export default function App() {
               <>
                 {/*
                   Where-you're-at: behind / on-track / ahead, a progress line,
-                  daily quote. Keyed by program and week, so the catch-up row it
-                  keeps for the rest of a visit starts over with a new week.
+                  the day's Clean Sheet. Keyed by program and week, so the
+                  catch-up row it keeps for the rest of a visit starts over with
+                  a new week.
                 */}
                 <PaceStatusCard
                   key={`${program}:${pacing.currentWeek}`}
                   paceStatus={paceStatus}
                   progress={progress}
-                  today={today}
                   headingRef={stepHeading}
                   onCatchUp={goToCatchUp}
                   aheadRoom={aheadRoom}
-                />
+                >
+                  <CleanSheetRow today={today} sheets={cleanSheets} onOpen={openCleanSheet} />
+                </PaceStatusCard>
                 {/*
                   Past the first week with nothing in the program ticked, the
                   question about the weeks before, under the status card that
@@ -600,7 +613,14 @@ export default function App() {
         on its primary action, still handing focus back to the original
         opener when it closes.
       */}
-      {shownMilestone ? (
+      {cleanSheetOpen ? (
+        <CleanSheet
+          today={today}
+          sheets={cleanSheets}
+          onFlag={flagCleanSheet}
+          onClose={closeCleanSheet}
+        />
+      ) : shownMilestone ? (
         <MilestoneCelebration
           key={shownMilestone.id}
           milestone={shownMilestone}

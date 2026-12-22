@@ -59,6 +59,7 @@ runs after those gates pass on `main`.
 | **Graded Milestones** | Evaluation quizzes, graded tests, integrated projects, module quizzes and mastery projects due this week are surfaced prominently; once all of them were done before a visit, the card is one green line. |
 | **Progress** | Overall % complete across every item in the program, plus per-week counts. In an active week the status card also shows it in one line ("41% · 11 of 27"), and in Creative Tech the progress card names the module of the week (*Module 3 of 10 · Poster Design & Visual Composition*, 0/31). |
 | **Your pace** | Where the learner stands against the plan, by the status card's own rule (see [The finish forecast](#the-finish-forecast)): *On track for Dec 16, 2026*, *≈ 4 weeks behind · oldest open: Week 3* or *≈ 2 weeks ahead of plan*, with the finish that puts them on, from the first visit. Lessons (or items) a week follow once a week's worth is ticked. |
+| **Clean Sheet** | A daily puzzle, opened from the foot of the status card: a small table, the same for everyone that day, with three mistakes to find before three misses. Each one found says why it is wrong and what would catch it in a real spreadsheet (*=COUNTBLANK(D2:D7) counts the empty cells. Here it gives 1.*). Easy on Monday, hard on Sunday; practice tables any time; the result shares to WhatsApp, and its link (`#clean-sheet`) opens the puzzle for anyone. A missed day costs nothing. Every sheet is worked out from its date on the phone, so it is free, works offline and never runs out. |
 | **Full roadmap** | Collapsible week / module browser (buffer and ½ weeks flagged); once the course has begun, the current week is flagged *Current* (and in Data Analytics auto-expands), and each earlier week with items still open is marked *N overdue* in amber. In Creative Tech, each finished module folds into one row (*GD-3 Poster Design & Visual Composition · Weeks 9–10 · 31/31 ✓*, with its Share button) that opens to its weeks; the current module stays open. |
 | **Edge states** | No program → picker · future start date → countdown · past the final week → graduation · no date → onboarding · storage reset → clean defaults. |
 | **Theming** | Light (default, matching alxafrica.com) and deep-navy dark mode, persisted. |
@@ -316,6 +317,8 @@ only when the learner ticks or the week turns.
 | `alx-theme` | `"light"` \| `"dark"` | `"light"` | yes |
 | `alx-lang` | `"en"` \| `"fr"` \| `"ar"` | browser language | yes |
 | `alx-celebrated` | JSON array of milestone ids already shown, or passed over by *Already started?* (`module:DA-1`, `module:CC-2`, `programme` for DA, `programme:cc` / `programme:gd`) | `[]` | yes (unioned) |
+| `alx-tick-dates` | JSON object, lesson id → the day it was ticked (`{"da-1-w1-ways-of-work":"2026-12-22"}`). Ticks from before this was saved, and those *Already started?* makes, have none. Nothing shows it yet: it is there because it cannot be recovered later | `{}` | **no** — see below |
+| `alx-clean-sheet` | JSON object, daily sheet number → the flags raised on it, each `[row, column, 1 if a mistake, else 0]` | `{}` | **no** — see below |
 | `alx-reminders` | reminder mode | unset | **no** — see below |
 | `alx-metrics-day` | analytics dedupe stamp | unset | **no** — see below |
 | `alx-handoff-done` | ISO date the handoff ran | unset | n/a |
@@ -369,12 +372,14 @@ is indistinguishable from work never done. Everything else is written only if
 the new origin has nothing there, so a stale bookmark cannot overwrite a date
 the learner has since set. The whole thing runs at most once per device.
 
-**Two keys deliberately stay behind.** `alx-reminders` records that the learner
+**Four keys deliberately stay behind.** `alx-reminders` records that the learner
 granted notification permission — permission is origin-scoped and does *not*
 survive the move, so carrying the flag across would leave the app promising a
 weekly nudge it can never send. `alx-metrics-day` is the once-per-day analytics
 dedupe stamp; carrying it would suppress the learner's first day on the new
-origin from the counts.
+origin from the counts. `alx-tick-dates` and `alx-clean-sheet` are newer than the
+old address, so nobody arriving from it has either; if the app ever moves again,
+carry both, because neither can be rebuilt.
 
 **But dropping the reminder flag silently is its own failure.** A learner who
 had reminders on would find their Monday nudge simply stops, with nothing to
@@ -411,15 +416,20 @@ src/
 │   ├── pacing.js            # deterministic date/pacing engine (pure)
 │   ├── paceStatus.js        # behind / on-track / ahead, catch-up list, forecast
 │   ├── slogans.js           # ALX motivational slogans
+│   ├── tickDates.js         # which day each lesson was ticked (pure)
+│   ├── cleanSheetTables.js  # Clean Sheet: a table and its three mistakes, from a date (pure)
+│   ├── cleanSheet.js        # Clean Sheet: which sheet is whose day, scores, sharing (pure)
 │   └── appUrl.js            # canonical address + per-program share URLs
 ├── hooks/
 │   ├── useLocalStorage.js   # defensive persisted state (pure updaters, cross-tab sync)
 │   ├── useLearnerProfile.js # the zero-login profile (name/date/completed)
+│   ├── useDialog.js         # focus, Escape and Tab for a dialogue over the page
+│   ├── useHashOpen.js       # a dialogue the Back button closes and a link opens
 │   └── useTheme.js          # light/dark, persisted
 ├── components/              # AlxLogo, PersonalizationWidget, ProgramPicker,
 │                            # CurrentFocusCard, GradedMilestonesAlert, ProgressBar,
 │                            # WeekAccordion, CountdownState, GraduationState,
-│                            # StartDatePrompt, Footer
+│                            # StartDatePrompt, Footer, CleanSheet (and its Row and Art)
 ├── metrics/                 # the learner dashboard and the job that feeds it
 │   ├── model.js             #   counts → days → summaries, the Friday digest (pure)
 │   ├── goatcounter.js       #   GoatCounter API client (paging, rate limits)
