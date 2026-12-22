@@ -15,11 +15,11 @@ export default function GameRow({ name, icon, line, over, onOpen }) {
       onClick={onOpen}
       className="group flex min-h-[44px] min-w-0 flex-1 items-start gap-2.5 py-1.5 text-start"
     >
-      <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-navy-900 text-white dark:bg-navy-700">
+      <span className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-navy-900 text-white dark:bg-navy-700 on-cobalt:bg-navy-900">
         {over ? <Check size={18} strokeWidth={2.5} aria-hidden="true" /> : icon}
       </span>
       <span className="min-w-0 text-xs leading-[1.35]">
-        <span className="flex items-center font-semibold text-cobalt-600 group-hover:underline dark:text-lime">
+        <span className="flex items-center font-semibold text-cobalt-600 group-hover:underline dark:text-lime on-cobalt:text-lime-300">
           {name}
           {/* The narrowest phones have room for the name alone. */}
           <ChevronRight
@@ -29,7 +29,7 @@ export default function GameRow({ name, icon, line, over, onOpen }) {
             aria-hidden="true"
           />
         </span>
-        <span className="block text-ink-soft dark:text-paper/75">{line}</span>
+        <span className="block text-ink-soft dark:text-paper/75 on-cobalt:text-white/90">{line}</span>
       </span>
     </button>
   )

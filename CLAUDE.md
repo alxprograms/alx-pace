@@ -240,6 +240,28 @@ included. Each call is saved with its verdict, so past results survive.
 - `GameParts.jsx`, `GameRow.jsx`, `seeded.js` and `daily.js` serve both games. After
   changing one, look at both; `seeded.js` changes every puzzle in each.
 
+### Moments
+
+A tick, a finished week and a finished module are each marked as they happen
+(`useWentUp`, `Burst.jsx`, `Medal.jsx`, the `pop-`, `sweep`, `flare` and `medal-`
+styles in `index.css`).
+
+- **Mark the change, never the state.** Every finished lesson is drawn ticked on
+  every visit, so a style that goes with being ticked would set off the whole page
+  each time Pace opens. `useWentUp(value)` is true only once `value` has gone up on
+  screen. `App.moments.test.js` holds this.
+- **Play once, and move no row.** Styles animate `transform` and `opacity` only
+  (and the tick's own stroke), so a lesson stays under the finger ticking it. The
+  reduced-motion rule in `index.css` stills every style; `Burst.jsx` draws on a
+  canvas, which that rule can't reach, so it asks for itself.
+- **Confetti is one canvas a burst, not an element a piece.** As elements, a
+  finished module's took a slow phone twice as long to show the card. The canvas
+  takes no room until its moment, and a burst out of sight or behind an open
+  dialogue is skipped. `confetti.js` says where each piece is; its test keeps every
+  piece inside its canvas.
+- **Write class names out whole.** Tailwind drops any style in `@layer components`
+  whose name it can't find in the source, so one built from a string is lost.
+
 ### PWA and reminders
 
 `public/sw.js` is hand-written: navigations network-first (caching only

@@ -12,10 +12,15 @@ import { perDayToClear } from '../lib/paceStatus'
 import { useLang } from '../i18n/LanguageContext'
 
 const VARIANTS = {
+  /*
+    ALX's own blue and lime, in both themes. It was an amber tint, which came
+    out beige on the light page and a muddy brown on navy, neither of them an
+    ALX colour. Solid, so it is still the one state seen at a glance.
+  */
   behind: {
     Icon: AlarmClock,
-    card: 'border-amber/40 bg-amber/10',
-    chip: 'bg-amber text-navy-900',
+    card: 'on-cobalt border-cobalt bg-cobalt text-white',
+    chip: 'bg-lime text-navy-900',
     headline: (t, s) => t.statusBehind(s.behindCount, s.unit),
   },
   'on-track': {
@@ -32,7 +37,7 @@ const VARIANTS = {
   },
   /*
     A Creative Tech catch-up week. The curriculum sets the week aside for the
-    items still open, so they are the week's plan, not an alarm: the amber
+    items still open, so they are the week's plan, not an alarm: the nudge's
     alarm clock had greeted a learner with "Catch-up nudge: 14 items…" in the
     one week built for catching up. The focus card's catch-up icon on its lime
     chip, on the calm card of "Right on pace"; the lime border stays the
@@ -169,20 +174,20 @@ export default function PaceStatusCard({
               </SteadyHeadline>
             )}
           </p>
-          <p className="mt-0.5 text-xs font-medium text-ink-soft dark:text-paper/75">
+          <p className="mt-0.5 text-xs font-medium text-ink-soft dark:text-paper/75 on-cobalt:text-white/90">
             {parts.join(' · ')}
           </p>
           {progress && <ProgressLine {...progress} />}
           {/*
             The nudge said what was open but offered nowhere to act on it.
-            One tap now reaches the oldest open items: a 44px button in the
-            app's in-card action style, below the card's figures.
+            One tap now reaches the oldest open items: a 44px button below the
+            card's figures, in lime. The card is always the cobalt one here.
           */}
           {offeredCatchUp && offerCatchUp ? (
             <button
               type="button"
               onClick={onCatchUp}
-              className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-cobalt/40 px-4 text-xs font-semibold text-cobalt-600 transition-colors hover:bg-cobalt/10 dark:border-lime/40 dark:text-lime dark:hover:bg-lime/10"
+              className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-lime px-4 text-xs font-bold text-navy-900 transition-colors hover:bg-lime-300"
             >
               {t.catchUpNow}
               <ArrowDown size={14} strokeWidth={2.5} aria-hidden="true" />
@@ -197,7 +202,7 @@ export default function PaceStatusCard({
       </div>
 
       {children && (
-        <div className="-mb-2 mt-3 flex gap-3 border-t border-navy-900/10 pt-1.5 dark:border-white/10">
+        <div className="-mb-2 mt-3 flex gap-3 border-t border-navy-900/10 pt-1.5 dark:border-white/10 on-cobalt:border-white/25">
           {children}
         </div>
       )}
@@ -295,17 +300,17 @@ function FirstWeekHeadline({ paceStatus, howTo, children }) {
 function ProgressLine({ completed, total, percent }) {
   const { t } = useLang()
   return (
-    <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold text-ink-soft dark:text-paper/75">
+    <p className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold text-ink-soft dark:text-paper/75 on-cobalt:text-white/90">
       <span className="sr-only">{t.statusProgressAria(percent, completed, total)}</span>
       <span className="tabular-nums" aria-hidden="true">
         {t.statusProgress(percent, completed, total)}
       </span>
       <span
-        className="h-1.5 min-w-[3rem] flex-1 overflow-hidden rounded-full bg-navy-900/10 dark:bg-white/15"
+        className="h-1.5 min-w-[3rem] flex-1 overflow-hidden rounded-full bg-navy-900/10 dark:bg-white/15 on-cobalt:bg-navy-900/40"
         aria-hidden="true"
       >
         <span
-          className="block h-full rounded-full bg-cobalt dark:bg-lime"
+          className="block h-full rounded-full bg-cobalt transition-[width] duration-500 dark:bg-lime on-cobalt:bg-lime"
           style={{ width: `${percent}%` }}
         />
       </span>

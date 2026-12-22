@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { AlarmClock, CheckCircle2, ChevronDown, CircleDot, Coffee, ListChecks, Share2 } from 'lucide-react'
+import Burst from './Burst'
 import LessonRow from './LessonRow'
 import SteadyText from './SteadyText'
+import { useWentUp } from '../hooks/useWentUp'
 import { useLang } from '../i18n/LanguageContext'
 
 /**
@@ -189,37 +191,35 @@ export default function WeekAccordion({
     return (
       <div
         key={week.week}
-        className={`alx-card overflow-hidden !p-0 ${isCurrent ? 'ring-2 ring-lime' : ''}`}
+        className={`alx-card !p-0 ${isCurrent ? 'ring-2 ring-lime' : ''}`}
       >
         {/*
-          The focus ring is drawn inside the button. The card's
-          overflow-hidden clipped the usual ring outside it, so a
-          week reached by Tab showed no ring at all. The button takes
-          the card's corner (16px, less its 1px border), so the ring
-          follows the card's curve instead of being cut off by it.
+          The focus ring is drawn inside the button, which takes the
+          card's corner (16px, less its 1px border), so the ring follows
+          the card's curve. The card cuts nothing off: a finished week's
+          confetti flies out of it.
         */}
         <button
           type="button"
           onClick={() => toggleWeek(week.week)}
           aria-expanded={isOpen}
           aria-controls={panelId}
-          className={`flex w-full items-center gap-3 p-3.5 text-start focus-visible:outline-offset-[-3px] ${
+          className={`relative isolate flex w-full items-center gap-3 p-3.5 text-start focus-visible:outline-offset-[-3px] ${
             isOpen ? 'rounded-t-[15px]' : 'rounded-[15px]'
           }`}
         >
-          <span
-            className={`flex h-8 w-8 flex-none items-center justify-center rounded-lg text-xs font-bold ${
-              allDone
-                ? 'bg-alxgreen text-navy-900'
-                : isCurrent
-                  ? 'bg-lime text-navy-900'
-                  : overdue > 0
-                    ? 'bg-amber text-navy-900'
-                    : 'bg-navy-900/5 text-ink-soft dark:bg-white/10 dark:text-paper/75'
-            }`}
+          <WeekTile
+            done={allDone}
+            tone={
+              isCurrent
+                ? 'bg-lime text-navy-900'
+                : overdue > 0
+                  ? 'bg-amber text-navy-900'
+                  : 'bg-navy-900/5 text-ink-soft dark:bg-white/10 dark:text-paper/75'
+            }
           >
-            {allDone ? <CheckCircle2 size={18} aria-hidden="true" /> : t.number(week.week)}
-          </span>
+            {t.number(week.week)}
+          </WeekTile>
 
           <div className="min-w-0 flex-1">
             {/*
@@ -239,7 +239,7 @@ export default function WeekAccordion({
                   <CircleDot size={11} aria-hidden="true" /> {t.current}
                 </span>
               )}
-              {/* The pace card's amber tone: ≥4.5:1 in both themes. */}
+              {/* The forecast chip's amber tone: ≥4.5:1 in both themes. */}
               {chipped.has(week.week) && (
                 <span
                   aria-hidden={overdue > 0 ? undefined : 'true'}
@@ -393,6 +393,31 @@ export default function WeekAccordion({
         )
       })}
     </section>
+  )
+}
+
+/**
+ * A week's number, which becomes a green tick once everything in it is done.
+ * If that happens while the learner is looking, it spins round to the tick,
+ * throws a handful of confetti and sends a sweep of green along the row.
+ */
+function WeekTile({ done, tone, children }) {
+  const justDone = useWentUp(done)
+  return (
+    <>
+      {justDone && <span className="sweep-bar sweep-green" aria-hidden="true" />}
+      {/* The confetti is beside the number, not in it, or it would spin too. */}
+      <span className="relative flex-none">
+        {justDone && <Burst kind="week" />}
+        <span
+          className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs font-bold ${
+            done ? 'bg-alxgreen text-navy-900' : tone
+          } ${justDone ? 'pop-week' : ''}`}
+        >
+          {done ? <CheckCircle2 size={18} aria-hidden="true" /> : children}
+        </span>
+      </span>
+    </>
   )
 }
 

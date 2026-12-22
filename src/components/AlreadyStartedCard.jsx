@@ -23,7 +23,7 @@ import { useLang } from '../i18n/LanguageContext'
  *
  * WHERE
  * Under the status card, not in its place. That card stays the first answer
- * to "am I OK?", and honest: amber until the learner says the weeks are done,
+ * to "am I OK?", and honest: a nudge until the learner says the weeks are done,
  * then "Right on pace" right above the confirmation. Read from the top, the
  * backlog comes first and this question about it second, and a screen reader
  * left on the status card's headline by a setup step (App's takeStep) reads

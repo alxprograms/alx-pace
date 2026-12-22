@@ -166,13 +166,14 @@ describe('a catch-up week in the status card', () => {
 })
 
 describe('every other week', () => {
-  it('keeps the amber nudge for a learner behind in an ordinary week', () => {
+  it('keeps the nudge for a learner behind in an ordinary week, in ALX’s blue', () => {
     // Graphic Design's Week 11 (day 72), with 11 of Week 9's items open.
     const week9 = SCHEDULES.gd.weeks.find((w) => w.week === 9).lessons
     const done = [...ids('gd', (l) => l.week < 9), ...week9.slice(0, 20).map((l) => l.id)]
     render(statusAt('gd', 72, done))
     expect(card().querySelector('.lucide-alarm-clock')).not.toBeNull()
-    expect(card().className).toContain('amber')
+    expect(card().className).toContain('bg-cobalt')
+    expect(card().outerHTML).not.toContain('amber')
     expect(visible(headline())).toBe(en.statusBehind(11, 'item'))
     expect(subline().textContent).toBe(`${en.weekOf(11, 32)} · ${en.doneThisWeek(0, 14)}`)
   })

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { MessagesSquare, Share2, X } from 'lucide-react'
 
+import Medal from './Medal'
 import { useDialog } from '../hooks/useDialog'
 import { useLang } from '../i18n/LanguageContext'
 import { buildPostText, postParts } from '../lib/milestones'
@@ -26,6 +27,7 @@ export function MilestoneCelebration({ milestone, onDismiss }) {
   const overlay = useRef(null)
   const dialog = useRef(null)
   const shareButton = useRef(null)
+  const [openedAt] = useState(() => performance.now())
 
   /*
     `post` is what gets copied and sent to LinkedIn — one string, hashtag and
@@ -70,10 +72,11 @@ export function MilestoneCelebration({ milestone, onDismiss }) {
   return (
     <div
       ref={overlay}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-navy-900/70 p-4 backdrop-blur-sm sm:items-center"
+      className="veil-in fixed inset-0 z-50 flex overflow-y-auto overflow-x-hidden overscroll-contain bg-navy-900/80 p-4"
       onClick={(e) => {
-        // Only the backdrop itself, never a click that started on the card.
-        if (e.target === e.currentTarget) onDismiss()
+        // Only the backdrop itself, never a click that started on the card, nor
+        // the second tap of a double one on the lesson that opened it.
+        if (e.target === e.currentTarget && e.timeStamp - openedAt > 500) onDismiss()
       }}
     >
       <div
@@ -82,13 +85,14 @@ export function MilestoneCelebration({ milestone, onDismiss }) {
         aria-modal="true"
         aria-labelledby="milestone-title"
         dir={t.dir}
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-navy-800"
+        className="card-in relative isolate m-auto mb-0 w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-navy-800 sm:mb-auto"
       >
-        <div className="flex items-start justify-between gap-3">
-          <div>
+        <Medal code={milestone.code} className="start-4" />
+        <div className="flex min-h-[100px] items-start justify-between gap-3 ps-[88px]">
+          <div className="min-w-0">
             <p
               id="milestone-title"
-              className="text-xs font-semibold uppercase tracking-[0.14em] text-alxgreen-700 dark:text-alxgreen"
+              className="pop-title text-xs font-semibold uppercase tracking-[0.14em] text-alxgreen-700 dark:text-alxgreen"
             >
               {isProgramme ? t.milestoneProgrammeTitle : t.milestoneModuleTitle(milestone)}
             </p>
