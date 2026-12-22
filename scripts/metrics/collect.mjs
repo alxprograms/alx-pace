@@ -11,13 +11,17 @@
  *
  * With no API key it says so and exits 0: until the owner adds the secret, the
  * scheduled job is a no-op rather than a red run every morning.
+ *
+ * With DASHBOARD_PASSWORD set, the file is locked with it (io.mjs), and the
+ * first run after a change of password collects every day again: the numbers
+ * stored under the old one can't be opened.
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { COLLECT_FROM, GOATCOUNTER_SITE, METRICS_FILE, REFETCH_DAYS } from '../../src/metrics/config.js'
 import { addDays, buildFile, hitsToDays, mergeDays, readDay, readFile as readStored, todayUTC } from '../../src/metrics/model.js'
 import { fetchDailyHits } from '../../src/metrics/goatcounter.js'
-import { stringifyFile } from './io.mjs'
+import { dashboardPassword, readMetrics, writeMetrics } from './io.mjs'
 
 const args = process.argv.slice(2)
 const dir = args.includes('--dir') ? args[args.indexOf('--dir') + 1] : 'metrics-data'
@@ -31,8 +35,10 @@ if (!token) {
 
 const path = join(dir, METRICS_FILE)
 const to = todayUTC()
+const { file: saved, lock, opened } = await readMetrics(path, dashboardPassword())
+if (!opened) console.log('The stored numbers are locked with another password: collecting every day again.')
 // Days after today are dropped on reading: one would stop every later fetch.
-const stored = readStored(await readFile(path, 'utf8').then(JSON.parse).catch(() => null), { until: to })
+const stored = readStored(saved, { until: to })
 const from = stored?.lastDay
   ? [addDays(stored.lastDay, -REFETCH_DAYS), COLLECT_FROM].sort().at(-1)
   : COLLECT_FROM
@@ -43,6 +49,8 @@ const days = mergeDays(stored?.days, hitsToDays(hits, from, to))
 const file = buildFile(days, { site, updatedAt: new Date().toISOString() })
 
 await mkdir(dir, { recursive: true })
-await writeFile(path, stringifyFile(file))
+await writeMetrics(path, file, lock)
 const before = addDays(to, -1)
-console.log(`${hits.length} paths, ${Object.keys(file.days).length} days stored. ${before}: ${readDay(file.days[before] ?? {}).active} active Data Analytics learners.`)
+const learners = `${before}: ${readDay(file.days[before] ?? {}).active} active Data Analytics learners.`
+// The run's log is as public as the repository: no learner numbers in it once they are locked.
+console.log(`${hits.length} paths, ${Object.keys(file.days).length} days stored. ${lock ? 'Locked with the password.' : learners}`)

@@ -17,12 +17,17 @@
  * workflow commits beside the numbers.
  *
  * With no webhook, or no data collected yet, it says so and exits 0.
+ *
+ * With a password on the numbers (DASHBOARD_PASSWORD, see io.mjs) it posts the
+ * same message to Slack, and keeps the numbers out of its log, which is as
+ * public as the repository.
  */
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { METRICS_FILE } from '../../src/metrics/config.js'
 import { digestDue, readFile as readStored, todayWAT, weeklyDigest } from '../../src/metrics/model.js'
 import { digestMessage } from '../../src/metrics/slack.js'
+import { dashboardPassword, readMetrics } from './io.mjs'
 
 const args = process.argv.slice(2)
 const opt = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback)
@@ -34,7 +39,9 @@ const force = args.includes('--force') || process.env.FORCE === 'true'
 const webhook = process.env.SLACK_WEBHOOK_URL
 const postedPath = join(dir, 'digest.json')
 
-const stored = readStored(await readFile(join(dir, METRICS_FILE), 'utf8').then(JSON.parse).catch(() => null))
+const { file, lock, opened } = await readMetrics(join(dir, METRICS_FILE), dashboardPassword())
+if (!opened) throw new Error('DASHBOARD_PASSWORD does not open metrics.json: run collect.mjs first, which locks it with the new password.')
+const stored = readStored(file)
 if (!stored) {
   console.log('No metrics collected yet: no digest to send.')
   process.exit(0)
@@ -49,8 +56,8 @@ if (!dryRun && !digestDue(posted, digest, force)) {
 
 const message = digestMessage(digest)
 if (dryRun || !webhook) {
-  if (!webhook && !dryRun) console.log('SLACK_WEBHOOK_URL is not set: printing the digest instead of posting it.')
-  console.log(JSON.stringify(message, null, 2))
+  if (!webhook && !dryRun) console.log(`SLACK_WEBHOOK_URL is not set: ${lock ? 'no digest posted.' : 'printing the digest instead of posting it.'}`)
+  if (dryRun || !lock) console.log(JSON.stringify(message, null, 2))
   process.exit(0)
 }
 
@@ -66,4 +73,4 @@ if (!res.ok) {
   process.exit(1)
 }
 await writeFile(postedPath, `${JSON.stringify({ lastWeek: digest.from, postedAt: new Date().toISOString() }, null, 2)}\n`)
-console.log(`Posted: ${message.text}`)
+console.log(lock ? `Posted the week from ${digest.from}.` : `Posted: ${message.text}`)

@@ -181,6 +181,8 @@ across, and the rules encode real reasoning:
 - **`alx-tick-dates` and `alx-clean-sheet` don't travel**: both are newer than the
   old address, so nobody arriving from it has either. A bridge for a future move
   must carry both; neither can be rebuilt.
+- **`alx-dashboard-key` never travels**: it isn't a learner's. It is the learner
+  dashboard's (`/metrics/`, same origin), on a device that remembers its password.
 - **`program` never travels — it is derived.** Everyone at the old address was a
   DA learner, so `applyHandoff` pins `program='da'` when it brings progress and
   no program is chosen here (absent or `''`). `main.jsx` runs the handoff
@@ -271,6 +273,17 @@ GoatCounter API → scripts/metrics/collect.mjs (metrics.yml, daily 05:23 UTC,
   `config.js` repeats the app's address; a test holds the two equal.
 - The service worker leaves `metrics/` to the network: the page and every file
   it loads live under that path.
+- The numbers are public until the owner adds the optional secret
+  `DASHBOARD_PASSWORD`; `metrics.json` is then encrypted (`src/metrics/lock.js`)
+  and the page decrypts it. The repo, the `metrics` branch and the runs' logs
+  are all public, so a password the page only asked for would hide nothing.
+  Read and write the file through `readMetrics`/`writeMetrics`
+  (`scripts/metrics/io.mjs`), never directly; print no learner number in a log
+  when it is locked; and never fall back to the unlocked file: locked, with no
+  password, is a red run that changes nothing. The workflow knows a locked file
+  by its first bytes, `{"locked":`, and drops the branch's older, unlocked
+  commits when it writes the first one. `password.test.js` runs the scripts as
+  the workflow does.
 - The Slack digest posts each Friday-to-Thursday week once: from the run at
   00:03 WAT on the Friday (23:03 UTC on the Thursday), or the first run after;
   the last week posted is in `digest.json` on the `metrics` branch. The

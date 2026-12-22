@@ -5,6 +5,8 @@ import portrait3 from '../../assets/alx/banner-img3.webp'
 import portrait4 from '../../assets/alx/banner-img4.webp'
 import portrait5 from '../../assets/alx/banner-img5.webp'
 import logo from '../../assets/alx/header-logo.svg'
+import { useLocalStorage } from '../../hooks/useLocalStorage.js'
+import { isLocked, keyFor, unlock } from '../lock.js'
 import { APP_URL, DATA_URL } from '../config.js'
 import { addDays, byWeek, change, lastCompleteDay, mostBehindWeek, readFile, series, sheetsSince, shownVisits, summarize, visitKinds, weekdayPattern, STATUSES } from '../model.js'
 import { DailyActiveChart, Legend, MeterDial, PaceDial, PaceMixChart, Sparkline, WeeksChart } from './charts.jsx'
@@ -62,18 +64,34 @@ function dataSource() {
   return DATA_URL
 }
 
+/** What the page has to show for a stored file. */
+function stateFor(stored) {
+  const file = readFile(stored)
+  // A file with only today in it has no complete day to show yet.
+  if (!file || !file.lastDay || lastCompleteDay(file) < file.firstDay) return { status: 'empty' }
+  return { status: 'ready', file }
+}
+
+/**
+ * The numbers and, when they are locked with a password (../lock.js), `open`
+ * for the password card and `forget` for a device that remembers it. Such a
+ * device keeps the key made from the password, never the password itself, and
+ * the key is of no use once the password changes.
+ */
 function useMetrics() {
   const [state, setState] = useState({ status: 'loading' })
+  const [key, remember, forget] = useLocalStorage('alx-dashboard-key', '', { raw: true })
+  const kept = useRef(key)
   useEffect(() => {
     let alive = true
     fetch(dataSource(), { cache: 'no-cache' })
       .then(async (res) => {
         if (res.status === 404) return { status: 'empty' }
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        const file = readFile(await res.json())
-        // A file with only today in it has no complete day to show yet.
-        if (!file || !file.lastDay || lastCompleteDay(file) < file.firstDay) return { status: 'empty' }
-        return { status: 'ready', file }
+        const stored = await res.json()
+        if (!isLocked(stored)) return stateFor(stored)
+        const text = kept.current && (await unlock(stored, kept.current))
+        return text ? { ...stateFor(JSON.parse(text)), opened: true } : { status: 'locked', stored }
       })
       .catch((error) => ({ status: 'error', error }))
       .then((next) => alive && setState(next))
@@ -81,7 +99,17 @@ function useMetrics() {
       alive = false
     }
   }, [])
-  return state
+  /** Opens the numbers with a password typed in; false when it isn't theirs. */
+  const open = async (password, keep) => {
+    const typed = await keyFor(password, state.stored)
+    const text = await unlock(state.stored, typed)
+    if (!text) return false
+    if (keep) remember(typed)
+    else forget()
+    setState({ ...stateFor(JSON.parse(text)), opened: true, typed: true })
+    return true
+  }
+  return { ...state, open, forget: state.opened && key ? forget : null }
 }
 
 /**
@@ -127,7 +155,7 @@ export default function Dashboard() {
     <>
       <Header view={view} bounds={bounds} onSelect={select} moved={moved} />
       <main className={`${WIDTH} pb-16`}>
-        <Hero />
+        <Hero>{metrics.status === 'locked' && <PasswordCard onOpen={metrics.open} />}</Hero>
         {metrics.status === 'loading' && <Notice title="Reading the latest numbers…" />}
         {metrics.status === 'empty' && (
           <Notice
@@ -138,8 +166,16 @@ export default function Dashboard() {
         {metrics.status === 'error' && (
           <Notice title="The numbers couldn’t be loaded" body="Check your connection and reload the page." />
         )}
-        {view && <Report file={metrics.file} view={view} bounds={bounds} onSelect={select} askedPast={askedPast} />}
-        <Footer />
+        {view && <Report file={metrics.file} view={view} bounds={bounds} onSelect={select} askedPast={askedPast} focus={metrics.typed} />}
+        <Footer
+          onForget={
+            metrics.forget &&
+            (() => {
+              metrics.forget()
+              window.location.reload()
+            })
+          }
+        />
       </main>
     </>
   )
@@ -283,7 +319,8 @@ export function DateBox({ label, value, min, max, onPick, moved = 0 }) {
 
 const OFFSETS = [10, -14, 4, -22, 8]
 
-function Hero() {
+/** The page's title, with the portraits beside it, or `children` in their place. */
+function Hero({ children }) {
   return (
     <section className="grid items-center gap-10 py-10 lg:grid-cols-12 lg:py-16">
       <div className="lg:col-span-7">
@@ -294,7 +331,8 @@ function Hero() {
         <p className="mt-5 max-w-xl text-base text-[#A9B3D6]">
           Anonymous counts from the ALX Pace app, collected every morning. No names, no accounts, nothing that identifies a learner.
         </p>
-        <figure className="mt-8 max-w-xl border-s-2 border-[#C4E878] ps-5">
+        {/* On a phone, what takes the portraits' place comes before the quote would: straight under the title. */}
+        <figure className={`mt-8 max-w-xl border-s-2 border-[#C4E878] ps-5 ${children ? 'hidden lg:block' : ''}`}>
           <blockquote className="text-sm italic leading-relaxed text-[#E8ECFA]">
             “When you can measure what you are speaking about, and express it in numbers, you know something about it.”
           </blockquote>
@@ -303,19 +341,21 @@ function Hero() {
       </div>
       <div className="relative lg:col-span-5">
         <div aria-hidden="true" className="absolute inset-0 -z-10 rounded-full bg-[radial-gradient(closest-side,rgba(4,82,240,0.45),transparent)] blur-2xl" />
-        <ul className="flex items-center justify-center gap-2 py-6 lg:justify-end xl:gap-3" aria-label="ALX learners">
-          {PORTRAITS.map((src, i) => (
-            <li key={src} style={{ transform: `translateY(${OFFSETS[i]}px)` }}>
-              <img
-                src={src}
-                alt=""
-                width="80"
-                height="80"
-                className="h-14 w-14 rounded-[20px] border-2 border-[#020B33] object-cover shadow-[0_0_0_1px_rgba(196,232,120,0.4),0_12px_32px_rgba(4,82,240,0.45)] sm:h-20 sm:w-20 lg:h-16 lg:w-16 xl:h-20 xl:w-20"
-              />
-            </li>
-          ))}
-        </ul>
+        {children || (
+          <ul className="flex items-center justify-center gap-2 py-6 lg:justify-end xl:gap-3" aria-label="ALX learners">
+            {PORTRAITS.map((src, i) => (
+              <li key={src} style={{ transform: `translateY(${OFFSETS[i]}px)` }}>
+                <img
+                  src={src}
+                  alt=""
+                  width="80"
+                  height="80"
+                  className="h-14 w-14 rounded-[20px] border-2 border-[#020B33] object-cover shadow-[0_0_0_1px_rgba(196,232,120,0.4),0_12px_32px_rgba(4,82,240,0.45)] sm:h-20 sm:w-20 lg:h-16 lg:w-16 xl:h-20 xl:w-20"
+                />
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   )
@@ -326,6 +366,80 @@ function Notice({ title, body }) {
     <section className="pulse-card text-center" role="status">
       <p className="text-lg font-semibold text-white">{title}</p>
       {body && <p className="mx-auto mt-2 max-w-md text-sm text-[#A9B3D6]">{body}</p>}
+    </section>
+  )
+}
+
+/**
+ * Asks for the password when the numbers are locked with one. The page opens
+ * them itself, so what is typed here goes nowhere.
+ */
+function PasswordCard({ onOpen }) {
+  const input = useRef(null)
+  const [shown, setShown] = useState(false)
+  const [state, setState] = useState('waiting') // or 'opening', 'wrong'
+  const submit = async (e) => {
+    e.preventDefault()
+    const remember = e.currentTarget.elements.remember.checked
+    setState('opening')
+    setShown(false) // so the browser never keeps it as ordinary text
+    if (await onOpen(input.current.value, remember)) return // the card has gone, and the numbers are up
+    setState('wrong')
+    input.current.focus()
+    input.current.select()
+  }
+  return (
+    <section className="pulse-card" aria-labelledby="password-title">
+      <h2 id="password-title" className="text-lg font-semibold text-white">
+        These numbers need a password
+      </h2>
+      <p className="mt-2 text-sm text-[#A9B3D6]">If you don’t have it, ask the person who sent you this page.</p>
+      <form onSubmit={submit} className="mt-6">
+        {/* Gives a password manager a name to keep the password under. */}
+        <input type="text" name="username" autoComplete="username" value="ALX Pace dashboard" readOnly hidden />
+        <label htmlFor="password" className="text-sm font-semibold text-white">
+          Password
+        </label>
+        <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+          <div className="flex min-w-0 flex-1 rounded-xl bg-white text-[#03134F] focus-within:ring-2 focus-within:ring-[#C4E878] focus-within:ring-offset-2 focus-within:ring-offset-[#0B1645]">
+            <input
+              ref={input}
+              id="password"
+              name="password"
+              type={shown ? 'text' : 'password'}
+              autoComplete="current-password"
+              autoCapitalize="none"
+              spellCheck="false"
+              required
+              aria-invalid={state === 'wrong'}
+              aria-describedby={state === 'wrong' ? 'password-wrong' : undefined}
+              className="min-h-[48px] w-full min-w-0 rounded-xl bg-transparent px-4 text-base outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShown((v) => !v)}
+              aria-label={shown ? 'Hide password' : 'Show password'}
+              className="min-h-[48px] w-16 flex-none rounded-xl text-sm font-semibold outline-none hover:bg-[#03134F]/[0.07] focus-visible:ring-2 focus-visible:ring-[#0452F0]"
+            >
+              {shown ? 'Hide' : 'Show'}
+            </button>
+          </div>
+          <button
+            type="submit"
+            disabled={state === 'opening'}
+            className="min-h-[48px] flex-none rounded-xl bg-[#C4E878] px-6 text-sm font-semibold text-[#03134F] outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-70"
+          >
+            {state === 'opening' ? 'Opening…' : 'Open'}
+          </button>
+        </div>
+        <p id="password-wrong" role="alert" className="text-sm text-[#FFB4A8]">
+          {state === 'wrong' && <span className="mt-3 block">That password doesn’t open the numbers. Check it and try again.</span>}
+        </p>
+        <label className="mt-3 flex min-h-[44px] items-center gap-3 text-sm text-[#E8ECFA]">
+          <input type="checkbox" name="remember" className="h-5 w-5 flex-none accent-[#C4E878]" />
+          Remember on this device
+        </label>
+      </form>
     </section>
   )
 }
@@ -359,8 +473,13 @@ function PaceCounts({ counts, shares }) {
   ))
 }
 
-function Report({ file, view, bounds, onSelect, askedPast }) {
+function Report({ file, view, bounds, onSelect, askedPast, focus }) {
   const { from, to, length } = view
+  // The password card goes as the numbers come: focus moves on to them.
+  const heading = useRef(null)
+  useEffect(() => {
+    if (focus) heading.current.focus()
+  }, [focus])
   const data = useMemo(() => {
     const first = bounds.first
     const rows = series(file.days, from, to, PROGRAM)
@@ -433,7 +552,9 @@ function Report({ file, view, bounds, onSelect, askedPast }) {
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-white/[0.08] pt-6">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h2 className="text-lg font-semibold text-white">At a glance</h2>
+          <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold text-white outline-none">
+            At a glance
+          </h2>
           <p className="text-sm text-[#A9B3D6]">
             {rangeText}
             {compared && <span className="text-[#8A95BF]"> · compared with {versus}</span>}
@@ -1023,7 +1144,7 @@ function DataTable({ head, rows }) {
   )
 }
 
-function Footer() {
+function Footer({ onForget }) {
   return (
     <footer className="mt-20 border-t border-white/[0.08] pt-6 text-xs leading-relaxed text-[#8A95BF]">
       <p className="pulse-label">How these numbers are counted</p>
@@ -1053,6 +1174,11 @@ function Footer() {
           Open ALX Pace
         </a>
       </p>
+      {onForget && (
+        <button type="button" onClick={onForget} className="mt-2 min-h-[44px] text-[#C4E878] underline-offset-2 hover:underline">
+          Forget the password on this device
+        </button>
+      )}
     </footer>
   )
 }
