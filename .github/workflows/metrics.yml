@@ -8,6 +8,12 @@ name: Learner metrics
 # The dashboard at https://alxprograms.github.io/alx-pace/metrics/ reads the
 # same file.
 #
+# The numbers are public, unless the owner adds one more secret than those
+# below, DASHBOARD_PASSWORD (12 characters or more). They are then stored
+# encrypted and the dashboard asks for the password; Slack gets the same digest
+# as before. Once they are locked, a run without that secret turns red and
+# publishes nothing, so losing it never makes them public.
+#
 # Secrets, added by the repository owner (Settings → Secrets → Actions):
 #   GOATCOUNTER_API_KEY  a GoatCounter API key with "Read statistics" only
 #   SLACK_WEBHOOK_URL    a Slack incoming webhook for the digest's channel
@@ -68,6 +74,7 @@ jobs:
         id: collect
         env:
           GOATCOUNTER_API_KEY: ${{ secrets.GOATCOUNTER_API_KEY }}
+          DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
         run: node scripts/metrics/collect.mjs --dir metrics-data
 
       # Before the digest, so its "Open the dashboard" link finds the week it
@@ -85,10 +92,18 @@ jobs:
             echo "No new numbers."
             exit 0
           fi
+          # The first numbers locked with the password start the branch again as
+          # one commit: every commit before them can be read by anyone.
+          locked() { head -c 10 | grep -q '^{"locked":'; }
+          force=
+          if locked < metrics.json && ! git show HEAD:metrics.json 2> /dev/null | locked; then
+            git checkout --quiet --orphan locked
+            force=--force
+          fi
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit --quiet -m "Learner metrics to $(date -u +%F)"
-          git push --quiet origin HEAD:refs/heads/metrics
+          git push --quiet $force origin HEAD:refs/heads/metrics
 
       # Every run: digest.mjs posts a week only once (it keeps the last week
       # posted in digest.json), so a Friday run that failed or never came is
@@ -98,6 +113,7 @@ jobs:
         if: steps.collect.outcome == 'success'
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
           FORCE: ${{ inputs.digest }}
         run: node scripts/metrics/digest.mjs --dir metrics-data
 

@@ -6,6 +6,9 @@
  *
  *   --today 2026-11-20   as if collected that morning (default: today)
  *
+ * With DASHBOARD_PASSWORD set, the sample is locked with it, for the password
+ * card.
+ *
  * Deterministic (seeded), and shaped like the real thing, events included:
  * the app has sent three sets of daily events (see readDay in
  * src/metrics/model.js), so the sample does too, and the dashboard is checked
@@ -16,7 +19,7 @@
  */
 import { addDays, buildFile, dayRange, STATUSES, todayUTC } from '../../src/metrics/model.js'
 import { COLLECT_FROM } from '../../src/metrics/config.js'
-import { stringifyFile } from './io.mjs'
+import { dashboardPassword, newLock, storedText } from './io.mjs'
 
 const args = process.argv.slice(2)
 const to = args.includes('--today') ? args[args.indexOf('--today') + 1] : todayUTC()
@@ -67,4 +70,5 @@ dayRange(COLLECT_FROM, to).forEach((day, i) => {
   }
   days[day] = Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 0))
 })
-process.stdout.write(stringifyFile(buildFile(days, { site: 'alxpace', updatedAt: `${addDays(to, 0)}T05:23:00Z` })))
+const file = buildFile(days, { site: 'alxpace', updatedAt: `${addDays(to, 0)}T05:23:00Z` })
+process.stdout.write(await storedText(file, await newLock(dashboardPassword())))

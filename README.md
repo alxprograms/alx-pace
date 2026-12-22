@@ -151,7 +151,7 @@ any one day, at most one per learner-day. Pick the last
 a day's column); the choice stays in the address
 (`?from=2026-10-05&to=2026-10-11`, `?range=all`), so a link opens the same
 view, and the Slack digest's link opens its own week. The numbers are
-public, like the repo.
+public, like the repo, unless the owner gives them a password (below).
 
 **How it stays current, with nobody updating it:**
 
@@ -201,11 +201,42 @@ single file of the app's.
 Without the key the job collects nothing and says so; without the webhook it
 prints the digest in the log. Neither turns the run red.
 
+**Putting a password on the dashboard (optional):**
+
+1. Choose one of at least 12 characters; four unrelated words work well. The
+   locked numbers can still be downloaded, and guessed at, by anyone, so they
+   are as safe as the password is hard to guess. Keep it in a password manager:
+   it can't be looked up later, only replaced.
+2. Add it as the Actions secret `DASHBOARD_PASSWORD`, beside the other two.
+3. *Actions → Learner metrics → Run workflow*.
+
+From that run on, `metrics.json` is encrypted
+([`src/metrics/lock.js`](src/metrics/lock.js)), the page asks for the password
+and opens the numbers on the reader's own device, and the run's log, which
+anyone can read too, leaves them out. **Slack gets the same digest as before**;
+only its link needs the password.
+
+The same run starts the `metrics` branch again as a single commit, since every
+commit before it holds the numbers unlocked. Two traces stay for a while: GitHub
+may still show an old commit to someone who has its address (GitHub Support can
+clear those), and the logs of earlier runs keep their headline figures until
+they expire, after 90 days, or are deleted. Nothing can take back a copy
+somebody already saved.
+
+To change the password, or replace a forgotten one, change the secret and run
+the workflow again: the numbers are collected afresh from GoatCounter, and every
+device asks for the new one. GoatCounter still has them all unless *Data
+retention in days*, in its settings, has been changed from 0 (never delete):
+check that first. To take the password off, delete the secret *and*
+`metrics.json` on the `metrics` branch, then run the workflow. With only the
+secret gone, the run turns red and publishes nothing, so a secret lost by
+mistake never makes the numbers public.
+
 **Working on it locally:**
 
 ```bash
 mkdir -p metrics-data                                         # git-ignored, as in the workflow
-node scripts/metrics/sample.mjs > metrics-data/metrics.json   # made-up data (--today to move it)
+node scripts/metrics/sample.mjs > metrics-data/metrics.json   # made-up data (--today to move it; DASHBOARD_PASSWORD=… to lock it)
 npm run dev                          # then open /metrics/?data=/metrics-data/metrics.json
 node scripts/metrics/digest.mjs --dir metrics-data --dry-run  # the Slack message, printed
 ```
@@ -327,6 +358,7 @@ only when the learner ticks or the week turns.
 | `alx-metrics-day` | analytics dedupe stamp | unset | **no** — see below |
 | `alx-handoff-done` | ISO date the handoff ran | unset | n/a |
 | `alx-reminders-lapsed` | `"1"` while the re-enable prompt is pending | unset | set *by* the handoff |
+| `alx-dashboard-key` | not the app's: the key to the [learner dashboard](#-anonymous-usage-stats-and-the-learner-dashboard)'s locked numbers, on a device asked to remember its password | unset | **no** — not a learner's |
 
 `program` does not travel because it does not need to: the old address only ever
 paced Data Analytics. A handoff that brings a start date or completed lessons
