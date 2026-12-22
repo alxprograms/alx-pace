@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { execFile } from 'node:child_process'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
@@ -6,60 +6,94 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
+import { stringifyFile } from '../../scripts/metrics/io.mjs'
 import { buildFile, dayRange, todayWAT } from './model.js'
 
 /*
-  The Friday digest's schedule, end to end: the workflow's weekly cron, read
-  from metrics.yml, fires at a moment whose West Africa day is a Friday, and
-  digest.mjs run at that moment posts the Friday-to-Thursday week just ended.
-  The model's tests cover the dates; this holds the wiring between the cron
-  and the script's own day (todayWAT, not UTC's, which would post the week
-  before at 23:03 UTC).
+  The numbers job's schedule, end to end. GitHub starts scheduled runs hours
+  late, and drops some, so nothing may count on a run coming at its time. The
+  runs, read from metrics.yml, are close together, and whichever comes first
+  after a day ends collects it and, on a Friday, posts the week just ended,
+  once. The model's tests cover the dates; this holds the wiring between the
+  crons and the scripts' own day (todayWAT, not UTC's, which would post the
+  week before at 23:23 UTC).
 */
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const WORKFLOW = readFileSync(join(ROOT, '.github/workflows/metrics.yml'), 'utf8')
 const CRONS = [...WORKFLOW.matchAll(/cron:\s*'([^']+)'/g)].map((m) => m[1].split(/\s+/))
-const WEEKDAY = new Date(Date.UTC(2026, 9, 12)).getUTCDay() // Monday 12 Oct 2026
+const HOUR = 3_600_000
+const two = (n) => n.padStart(2, '0')
 
-/** When a cron that names a weekday fires in the week of Monday 12 Oct 2026. */
-function weeklyFire([minute, hour, , , weekday]) {
-  const day = dayRange('2026-10-12', '2026-10-18').find((_, i) => (WEEKDAY + i) % 7 === Number(weekday))
-  return `${day}T${hour.padStart(2, '0')}:${minute.padStart(2, '0')}:00Z`
-}
+/** Every time the job is set to run in the week of Monday 12 Oct 2026, in order. */
+const SET_FOR = CRONS.flatMap(([minute, hours, , , weekday]) =>
+  dayRange('2026-10-12', '2026-10-18')
+    .filter((day) => weekday === '*' || new Date(`${day}T00:00:00Z`).getUTCDay() === Number(weekday))
+    .flatMap((day) => hours.split(',').map((hour) => Date.parse(`${day}T${two(hour)}:${two(minute)}:00Z`))),
+).sort((a, b) => a - b)
 
-describe('the Friday digest’s schedule', () => {
+/** GoatCounter, with 7 visits a day on each path, and Slack, each saying so when asked. */
+const NETWORK = `data:text/javascript,${encodeURIComponent(`globalThis.fetch = async (url) => {
+  if (String(url).includes('slack')) return console.log('[Slack]'), new Response('ok')
+  console.log('[GoatCounter]')
+  const { searchParams: q } = new URL(url)
+  const stats = []
+  for (let t = Date.parse(q.get('start').slice(0, 10)); t <= Date.parse(q.get('end').slice(0, 10)); t += 864e5) stats.push({ day: new Date(t).toISOString().slice(0, 10), daily: 7 })
+  return new Response(JSON.stringify({ more: false, hits: [{ path: '/', event: false, path_id: 1, stats }, { path: 'week-4-on-track', event: true, path_id: 2, stats }] }))
+}`)}`
+
+describe('the numbers job’s schedule', () => {
   const run = promisify(execFile)
   let dir
 
-  beforeAll(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'alx-digest-'))
-    const days = Object.fromEntries(dayRange('2026-10-02', '2026-10-16').map((d) => [d, { '/': 3, 'week-4-on-track': 1 }]))
-    await writeFile(join(dir, 'metrics.json'), JSON.stringify(buildFile(days, { site: 'alxpace', updatedAt: '2026-10-15T23:03:00Z' })))
+  // Thursday 15 Oct: collected that morning, with the week before already in Slack.
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'alx-schedule-'))
+    const days = Object.fromEntries(dayRange('2026-10-02', '2026-10-15').map((d) => [d, { '/': 3, 'week-4-on-track': 1 }]))
+    await writeFile(join(dir, 'metrics.json'), stringifyFile(buildFile(days, { site: 'alxpace', updatedAt: '2026-10-15T05:23:00Z' })))
+    await writeFile(join(dir, 'digest.json'), JSON.stringify({ lastWeek: '2026-10-02' }))
   })
+  afterEach(() => rm(dir, { recursive: true, force: true }))
 
-  afterAll(async () => {
-    if (dir) await rm(dir, { recursive: true, force: true })
-  })
-
-  const digestAt = async (now) => {
-    const { stdout } = await run(process.execPath, ['scripts/metrics/digest.mjs', '--dir', dir, '--dry-run', '--now', now], { cwd: ROOT })
-    return JSON.parse(stdout).text
+  /** Runs the job's two scripts at `now`, as the workflow does; what it asked, in order. */
+  const job = async (now, { byHand = false } = {}) => {
+    const env = { PATH: process.env.PATH, GOATCOUNTER_API_KEY: 'key', SLACK_WEBHOOK_URL: 'https://hooks.slack.com/x', SCHEDULED: String(!byHand) }
+    let log = ''
+    for (const script of ['collect', 'digest']) {
+      const { stdout } = await run(process.execPath, ['--import', NETWORK, `scripts/metrics/${script}.mjs`, '--dir', dir, '--now', now], { cwd: ROOT, env })
+      log += stdout
+    }
+    return { asked: log.match(/(?<=\[)(Slack|GoatCounter)(?=\])/g) ?? [], log }
   }
 
-  it('has one weekly run, just after midnight on a Friday in West Africa', () => {
-    const weekly = CRONS.filter((c) => c[4] !== '*')
-    expect(weekly).toHaveLength(1)
-    const fire = weeklyFire(weekly[0])
-    expect(new Date(`${todayWAT(new Date(fire))}T00:00:00Z`).getUTCDay()).toBe(5)
-    // Within the first hour of that Friday there.
-    expect(new Date(fire).getTime() - Date.parse(`${todayWAT(new Date(fire))}T00:00:00+01:00`)).toBeLessThan(3_600_000)
+  it('is set to run at least every three hours, and just after midnight on a Friday in West Africa', () => {
+    SET_FOR.slice(1).forEach((t, i) => expect(t - SET_FOR[i]).toBeLessThanOrEqual(3 * HOUR))
+    const friday = SET_FOR.find((t) => todayWAT(new Date(t)) === '2026-10-16')
+    expect(friday - Date.parse('2026-10-16T00:00:00+01:00')).toBeLessThan(HOUR)
   })
 
-  it('posts the week just ended from that run, and the same week from the morning run after it', async () => {
-    const fire = weeklyFire(CRONS.find((c) => c[4] !== '*'))
-    expect(await digestAt(fire)).toMatch(/^ALX Pace · Data Analytics · week of 9 Oct – 15 Oct 2026:/)
-    const [minute, hour] = CRONS.find((c) => c[4] === '*')
-    expect(await digestAt(`2026-10-16T${hour.padStart(2, '0')}:${minute.padStart(2, '0')}:00Z`)).toMatch(/week of 9 Oct – 15 Oct 2026:/)
+  it('tells the collector which runs are scheduled: those are the ones that may stop early', () => {
+    expect(WORKFLOW).toMatch(/^ +SCHEDULED: \$\{\{ github\.event_name == 'schedule' \}\}$/m)
+  })
+
+  it('posts the week from the first run on the Friday, and does each day’s work once', async () => {
+    expect((await job('2026-10-15T20:23:00Z')).asked).toEqual([])
+    const friday = await job('2026-10-15T23:23:00Z')
+    expect(friday.asked).toEqual(['GoatCounter', 'Slack'])
+    expect(friday.log).toContain('week of 9 Oct – 15 Oct 2026:')
+    // GoatCounter's Thursday ends an hour later: one more collection, for that hour.
+    expect((await job('2026-10-16T02:23:00Z')).asked).toEqual(['GoatCounter'])
+    expect((await job('2026-10-16T05:23:00Z')).asked).toEqual([])
+  })
+
+  it('does all of it in one run when GitHub starts none until the morning', async () => {
+    const late = await job('2026-10-16T09:10:00Z')
+    expect(late.asked).toEqual(['GoatCounter', 'Slack'])
+    expect(late.log).toContain('week of 9 Oct – 15 Oct 2026:')
+    expect((await job('2026-10-16T09:40:00Z')).asked).toEqual([])
+  })
+
+  it('collects whenever it is run by hand', async () => {
+    expect((await job('2026-10-15T20:23:00Z', { byHand: true })).asked).toEqual(['GoatCounter'])
   })
 })

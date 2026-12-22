@@ -91,6 +91,19 @@ describe('the nightly job, given a password', () => {
     expect(JSON.parse(await unlock(second, key)).firstDay).toBe(STORED.firstDay)
   })
 
+  it('locks them from the next scheduled run, whatever the hour, and leaves them be until a day ends', async () => {
+    // Collected in public a minute before the password was added: no day has ended since.
+    const day = todayUTC()
+    const at = (time) => ['--scheduled', '--now', `${day}T${time}Z`]
+    await run('collect', undefined, ...at('09:00:00'))
+    const { log } = await run('collect', PASSWORD, ...at('09:01:00'))
+    expect(log).toContain('Locked with the password.')
+    const before = await stored()
+    expect(isLocked(JSON.parse(before))).toBe(true)
+    expect((await run('collect', PASSWORD, ...at('12:00:00'))).log).toContain('Nothing to collect')
+    expect(await stored()).toBe(before)
+  })
+
   it('collects every day again under a changed password, and the old one stops working', async () => {
     await run('collect', PASSWORD)
     const { code, log } = await run('collect', 'another four word password')

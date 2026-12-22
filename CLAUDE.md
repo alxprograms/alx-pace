@@ -62,7 +62,7 @@ lose data.
   anything under `bridge/`, republish that branch and trigger its Pages build,
   or the old address keeps handing over stale payloads.
 - The `metrics` branch of `origin` holds data, not code: `metrics.json`, written
-  every morning (and just after midnight WAT on Fridays) by
+  once each day has ended by
   `.github/workflows/metrics.yml`. It shares no history with
   `main`; never merge it, rebase onto it or push to it by hand. Its commits
   don't deploy (deploys run on `main` only), and the dashboard reads the file
@@ -257,10 +257,10 @@ vendor script, DNT and GPC honoured, aggregate counts only.
 ### The learner dashboard (`/metrics/`)
 
 ```
-GoatCounter API → scripts/metrics/collect.mjs (metrics.yml, daily 05:23 UTC,
-                  and Thursdays 23:03 UTC = Fridays 00:03 WAT)
+GoatCounter API → scripts/metrics/collect.mjs (metrics.yml, every three hours;
+                  the first run after a day ends collects it)
   → metrics.json on the `metrics` branch → metrics/index.html reads it
-  Fridays 00:03 WAT: scripts/metrics/digest.mjs → Slack incoming webhook
+  First run of a Friday, WAT: scripts/metrics/digest.mjs → Slack incoming webhook
 ```
 
 - Its own Vite build (`vite.metrics.config.js`, run by `npm run build` after the
@@ -284,8 +284,15 @@ GoatCounter API → scripts/metrics/collect.mjs (metrics.yml, daily 05:23 UTC,
   by its first bytes, `{"locked":`, and drops the branch's older, unlocked
   commits when it writes the first one. `password.test.js` runs the scripts as
   the workflow does.
-- The Slack digest posts each Friday-to-Thursday week once: from the run at
-  00:03 WAT on the Friday (23:03 UTC on the Thursday), or the first run after;
+- GitHub starts scheduled runs hours late and drops some, so nothing in the job
+  may count on a run coming at its time. It is set for every three hours, and any
+  run can be the one that does the work: a scheduled run collects only if a day
+  has ended since the last collection (`collectDue`), or the file isn't locked as
+  it should be; a run by hand always collects. A new daily or weekly step follows
+  the same rule: record what it last did on the `metrics` branch, as
+  `digest.json` does, and do the work from whichever run comes first.
+- The Slack digest posts each Friday-to-Thursday week once: from the first run
+  on the Friday, West Africa Time (set for 00:23, 23:23 UTC on the Thursday);
   the last week posted is in `digest.json` on the `metrics` branch. The
   numbers are pushed before it posts, so its link opens a week already
   published; keep that order.
@@ -293,9 +300,9 @@ GoatCounter API → scripts/metrics/collect.mjs (metrics.yml, daily 05:23 UTC,
   (`todayWAT`, `lastCompleteDay` in `model.js`; UTC+1, no DST), never UTC's:
   by UTC the Friday run is still on Thursday, and would post the week
   before and hide that Thursday on the dashboard. GoatCounter's Thursday runs
-  to 01:00 WAT, so the digest's Thursday is an hour short of the dashboard's
-  once the next morning's run adds it. `schedule.test.js` holds the cron and
-  the script's day together.
+  to 01:00 WAT, so a digest posted before then has a Thursday an hour short of
+  the dashboard's once the next collection adds it. `schedule.test.js` holds the
+  cron and the scripts' day together, running them through a Friday night.
 - `goatcounter.js` asks for `end` as the last second of the last day, never a
   bare date: GoatCounter reads a date as that day's midnight and keeps the
   hours up to it, so the day the job runs came back with one hour, and the

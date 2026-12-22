@@ -38,21 +38,22 @@ export async function newLock(password) {
 
 /**
  * What is stored at `path`, and the `lock` to write it back with (null for a
- * public file). `opened` is false when it is locked with another password.
+ * public file). `locked` is whether it is locked now, and `opened` is false when
+ * that is with another password.
  *
  * A locked file with no password to open it is an error, never a fresh start:
  * a secret deleted by mistake must not put the numbers back in public.
  */
 export async function readMetrics(path, password) {
   const file = await readFile(path, 'utf8').then(JSON.parse).catch(() => null)
-  if (!isLocked(file)) return { file, lock: await newLock(password), opened: true }
+  if (!isLocked(file)) return { file, lock: await newLock(password), opened: true, locked: false }
   if (!password) throw new Error('metrics.json is locked, and DASHBOARD_PASSWORD is not set to open it. Nothing was changed.')
   const { salt, iterations } = file
   const key = await keyFor(password, file)
   const text = await unlock(file, key)
   return text
-    ? { file: JSON.parse(text), lock: { salt, iterations, key }, opened: true }
-    : { file: null, lock: await newLock(password), opened: false }
+    ? { file: JSON.parse(text), lock: { salt, iterations, key }, opened: true, locked: true }
+    : { file: null, lock: await newLock(password), opened: false, locked: true }
 }
 
 /** A file's text as it is stored: locked, or one day per line without a lock. */

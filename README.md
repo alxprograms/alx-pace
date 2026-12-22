@@ -156,7 +156,7 @@ public, like the repo, unless the owner gives them a password (below).
 **How it stays current, with nobody updating it:**
 
 ```
-GoatCounter ──API──▶ .github/workflows/metrics.yml (daily 05:23 UTC, and Fridays 00:03 WAT)
+GoatCounter ──API──▶ .github/workflows/metrics.yml (every three hours)
                        ├─ scripts/metrics/collect.mjs → metrics.json on the `metrics` branch
                        └─ scripts/metrics/digest.mjs → Slack, once a week (digest.json)
 metrics.json ──raw.githubusercontent.com──▶ /metrics/ (the dashboard page)
@@ -167,19 +167,26 @@ The numbers live on their own `metrics` branch, never `main`: a commit to
 the real ones. The dashboard reads the file straight from GitHub, so new
 numbers show without a deploy.
 
-The digest covers Friday to Thursday and goes out just after midnight on the
-Friday, West Africa Time (00:03 WAT, which is 23:03 UTC on the Thursday),
-after that run's numbers are pushed, so its *Open the dashboard* link finds
-its week. It leads with every visit since counting began on 20 July, up to
-the day before it posts (GoatCounter's running total), then the week's own
-visits. The link is a plain link, not a button: Slack sends a button's click
-to the app, and a webhook has nothing to answer it with. GitHub can start a
-scheduled run late, or skip it when busy; then the next morning's run posts
-it instead: the last week posted is kept in `digest.json` beside the numbers.
+**GitHub starts scheduled runs late**, or drops them when it is busy. While
+this job was set for once a day, it ran 8 hours late on a typical day between
+13 October and 21 December 2026, and 24 at worst. So it is set for every three
+hours, and any run can do a day's work: the first one after a day ends collects
+it, and the others find nothing to do and stop. *Run workflow* always collects.
+A run that fails is tried again three hours later, so something that needs
+fixing, such as an expired key, turns every run red until it is fixed.
 
-GoatCounter's days are UTC's, so its Thursday runs on to 01:00 WAT. The
-digest counts the week to midnight WAT; the hour after comes in with the
-next morning's numbers, so the dashboard's Thursday can end up a few visits
+The digest covers Friday to Thursday and goes out on the Friday, from the first
+run after midnight, West Africa Time (the one set for 00:23 WAT, which is 23:23
+UTC on the Thursday), after that run's numbers are pushed, so its *Open the
+dashboard* link finds its week. It leads with every visit since counting began
+on 20 July, up to the day before it posts (GoatCounter's running total), then
+the week's own visits. The link is a plain link, not a button: Slack sends a
+button's click to the app, and a webhook has nothing to answer it with. The last
+week posted is kept in `digest.json` beside the numbers, so each goes out once.
+
+GoatCounter's days are UTC's, so its Thursday runs on to 01:00 WAT. A digest
+posted before then counts the week to midnight WAT; the hour after comes in with
+the next numbers collected, so the dashboard's Thursday can end up a few visits
 above the digest's.
 
 The dashboard is its own build (`vite.metrics.config.js`), run by `npm run
