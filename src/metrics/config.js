@@ -1,15 +1,14 @@
 /**
  * Where the learner-usage numbers come from and where they are kept.
  *
- * The app sends anonymous GoatCounter events (src/lib/analytics.js). Every
- * morning, and just after midnight West Africa Time on Fridays,
- * .github/workflows/metrics.yml reads them back through GoatCounter's API
- * (scripts/metrics/collect.mjs) and commits one JSON file to the `metrics`
- * branch, never to `main`: a daily commit there would redeploy the app and tag
- * a rollback point every morning. The dashboard (metrics/index.html, deployed
- * with the app) fetches that file when it opens, and just after midnight on
- * Fridays, West Africa Time, the same job posts a digest of the week to Slack
- * (scripts/metrics/digest.mjs).
+ * The app sends anonymous GoatCounter events (src/lib/analytics.js). Once each
+ * day has ended, .github/workflows/metrics.yml reads them back through
+ * GoatCounter's API (scripts/metrics/collect.mjs) and commits one JSON file to
+ * the `metrics` branch, never to `main`: a daily commit there would redeploy
+ * the app and tag a rollback point every morning. The dashboard
+ * (metrics/index.html, deployed with the app) fetches that file when it opens,
+ * and from its first run on a Friday, West Africa Time, the same job posts a
+ * digest of the week to Slack (scripts/metrics/digest.mjs).
  *
  * Imported by those Node scripts as well as by the dashboard, so every import
  * here and in its siblings names its file extension: plain Node cannot resolve
@@ -34,7 +33,7 @@ export const DATA_URL = `https://raw.githubusercontent.com/${METRICS_REPO}/${MET
 export const COLLECT_FROM = '2026-07-20'
 
 /**
- * How many days back each daily run fetches again. GoatCounter's day follows
+ * How many days back each collection fetches again. GoatCounter's day follows
  * the site's time zone, and a fetch that starts at UTC midnight can catch the
  * first of those days part-way, so that day is never trusted over what is
  * stored. The overlap also heals a missed run or a late beacon.

@@ -28,7 +28,7 @@ export class GoatCounterError extends Error {}
  * as the raw `hits` array of all pages. `to` is asked for to its last second:
  * GoatCounter reads a bare date as that day's midnight and keeps the hours up
  * to it, so `end=<today>` returned only today's first UTC hour, and the
- * Friday digest's run (23:03 UTC) would have counted one hour of the Thursday
+ * Friday digest's run (23:23 UTC) would have counted one hour of the Thursday
  * it reports. With no `end` GoatCounter's own default is the end of today.
  */
 export async function fetchDailyHits({ site, token, from, to, fetchImpl = fetch, sleep = realSleep }) {

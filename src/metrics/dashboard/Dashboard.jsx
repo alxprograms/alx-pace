@@ -544,8 +544,8 @@ function Report({ file, view, bounds, onSelect, askedPast, focus }) {
   const updated = file.updatedAt
     ? new Date(file.updatedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' })
     : null
-  // Collected before GoatCounter's (UTC) day ended: the Friday run, at 00:03
-  // West Africa Time, counts Thursday to then, and the morning adds the rest.
+  // Collected before GoatCounter's (UTC) day ended: a run just after midnight,
+  // West Africa Time, counts the day to then, and the next to collect adds the rest.
   const lastCutShort = to === bounds.last && updated && file.updatedAt < `${addDays(to, 1)}T00:00:00Z`
 
   return (

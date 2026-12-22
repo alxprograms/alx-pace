@@ -6,15 +6,15 @@
  *   SLACK_WEBHOOK_URL=… node scripts/metrics/digest.mjs --dir metrics-data
  *   node scripts/metrics/digest.mjs --dir metrics-data --dry-run   # print, don't post
  *   … --today 2026-10-16                                           # as if run that day
- *   … --now 2026-10-15T23:03:00Z                                   # as if run then
+ *   … --now 2026-10-15T23:23:00Z                                   # as if run then
  *   … --force                                                      # post even if posted
  *
- * Its day is West Africa's (model.todayWAT), so the run at 00:03 there on a
- * Friday (23:03 UTC on the Thursday) posts the week that has just ended. Run
- * again every morning after the collector, it posts each week once: on the
- * Friday, or on the first run after it when that one failed, was skipped or
- * ran late. The last week posted is kept in <dir>/digest.json, which the
- * workflow commits beside the numbers.
+ * Its day is West Africa's (model.todayWAT), so the run at 00:23 there on a
+ * Friday (23:23 UTC on the Thursday) posts the week that has just ended. Run
+ * every three hours after the collector, it posts each week once: from the
+ * first run on the Friday, or the next one when that failed. The last week
+ * posted is kept in <dir>/digest.json, which the workflow commits beside the
+ * numbers.
  *
  * With no webhook, or no data collected yet, it says so and exits 0.
  *

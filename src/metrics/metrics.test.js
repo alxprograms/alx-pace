@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import {
   addDays,
   buildFile,
+  collectDue,
   dayRange,
   digestDue,
   hitsToDays,
@@ -69,13 +70,26 @@ describe('dates', () => {
     const file = (updatedAt, lastDay) => ({ updatedAt, lastDay })
     // The morning's file holds today so far: yesterday is the last complete day.
     expect(lastCompleteDay(file('2026-10-16T05:23:00Z', '2026-10-16'))).toBe('2026-10-15')
-    // The Friday digest's run, 00:03 there: the Thursday it links to is complete.
-    expect(lastCompleteDay(file('2026-10-15T23:03:00Z', '2026-10-15'))).toBe('2026-10-15')
+    // The Friday digest's run, 00:23 there: the Thursday it links to is complete.
+    expect(lastCompleteDay(file('2026-10-15T23:23:00Z', '2026-10-15'))).toBe('2026-10-15')
     // Run by hand before midnight there: Thursday isn't over yet.
     expect(lastCompleteDay(file('2026-10-15T22:59:00Z', '2026-10-15'))).toBe('2026-10-14')
     // Collecting stopped: the last day stored.
     expect(lastCompleteDay(file('2026-10-16T05:23:00Z', '2026-10-12'))).toBe('2026-10-12')
     expect(lastCompleteDay(file(null, '2026-10-12'))).toBe('2026-10-12')
+  })
+
+  it('has numbers to collect once a day has ended, in West Africa or for GoatCounter an hour later', () => {
+    const due = (updatedAt, now) => collectDue(updatedAt, new Date(now))
+    expect(due('2026-10-15T05:23:00Z', '2026-10-15T20:23:00Z')).toBe(false)
+    expect(due('2026-10-15T05:23:00Z', '2026-10-15T22:59:59Z')).toBe(false)
+    expect(due('2026-10-15T05:23:00Z', '2026-10-15T23:00:00Z')).toBe(true)
+    expect(due('2026-10-15T23:23:00Z', '2026-10-15T23:59:59Z')).toBe(false)
+    expect(due('2026-10-15T23:23:00Z', '2026-10-16T00:00:00Z')).toBe(true)
+    expect(due('2026-10-16T02:23:00Z', '2026-10-16T05:23:00Z')).toBe(false)
+    // No run for a day or more, or nothing stored yet.
+    expect(due('2026-10-14T05:23:00Z', '2026-10-16T05:23:00Z')).toBe(true)
+    expect(due(null, '2026-10-16T05:23:00Z')).toBe(true)
   })
 })
 
@@ -341,8 +355,8 @@ describe('the Friday digest', () => {
     expect(weeklyDigest(days, '2026-10-22').to).toBe('2026-10-15')
   })
 
-  it('posts the week just ended from the run at midnight in West Africa, 23:03 UTC on the Thursday', () => {
-    const friday = weeklyDigest(days, todayWAT(new Date('2026-10-15T23:03:00Z')))
+  it('posts the week just ended from the run after midnight in West Africa, 23:23 UTC on the Thursday', () => {
+    const friday = weeklyDigest(days, todayWAT(new Date('2026-10-15T23:23:00Z')))
     expect([friday.from, friday.to, friday.asOf]).toEqual(['2026-10-09', '2026-10-15', '2026-10-15'])
     // Before midnight there it is still Thursday, and that week isn't over.
     expect(weeklyDigest(days, todayWAT(new Date('2026-10-15T22:59:00Z'))).from).toBe('2026-10-02')
@@ -354,7 +368,7 @@ describe('the Friday digest', () => {
     const friday = weeklyDigest(days, '2026-10-16')
     expect(digestDue(null, friday)).toBe(true)
     expect(digestDue('2026-10-02', friday)).toBe(true)
-    // The midnight run failed or never came: the morning's, or Saturday's, still owes the same week.
+    // The first run failed or never came: the next, or Saturday's, still owes the same week.
     expect(digestDue('2026-10-02', weeklyDigest(days, '2026-10-17'))).toBe(true)
     expect(digestDue('2026-10-09', weeklyDigest(days, '2026-10-16'))).toBe(false)
     expect(digestDue('2026-10-09', weeklyDigest(days, '2026-10-17'))).toBe(false)

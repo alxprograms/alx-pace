@@ -157,14 +157,26 @@ export function readFile(file, { until } = {}) {
 /**
  * The last day of a stored file whose counts are complete: at the latest,
  * the day before the file was written, by West Africa's clock (todayWAT).
- * Each morning's file also holds today so far, which would read as a drop.
- * The Friday digest's run, just after midnight there (23:03 UTC), counts the
- * Thursday it reports to its end in West Africa; GoatCounter's Thursday runs
- * an hour on, and the next morning's run adds that hour.
+ * Each file also holds today so far, which would read as a drop. A run just
+ * after midnight there (23:23 UTC), such as the Friday digest's, counts the
+ * day before to its end in West Africa; GoatCounter's day runs an hour on, and
+ * the next run to collect adds that hour.
  */
 export function lastCompleteDay(file) {
   const written = file.updatedAt ? todayWAT(new Date(file.updatedAt)) : null
   return written && file.lastDay >= written ? addDays(written, -1) : file.lastDay
+}
+
+/**
+ * Whether there are numbers to collect: a day has ended since the file was
+ * written, on either clock. West Africa's day ends at 23:00 UTC, which is when
+ * the digest and lastCompleteDay above move on; GoatCounter's an hour later.
+ * So a day is collected once or twice, however often the job runs.
+ */
+export function collectDue(updatedAt, now = new Date()) {
+  if (!updatedAt) return true
+  const written = new Date(updatedAt)
+  return todayWAT(written) !== todayWAT(now) || todayUTC(written) !== todayUTC(now)
 }
 
 /* ---------- stored days → what the dashboard and digest say ---------- */
