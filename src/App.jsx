@@ -292,7 +292,8 @@ export default function App() {
   const tickWeeksBefore = useCallback(() => {
     const ids = earlierWeeks.items.filter((l) => !completedSet.has(l.id)).map((l) => l.id)
     const crossed = milestonesCrossed(schedule, completedSet, ids, program, celebrated)
-    setLessonsCompleted(ids, true)
+    // Finished on ALX some earlier day, so not dated today (tickDates.js).
+    setLessonsCompleted(ids, true, { dated: false })
     if (crossed.length > 0) {
       setCelebrated((prev) => [...(Array.isArray(prev) ? prev : []), ...crossed])
     }

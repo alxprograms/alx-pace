@@ -16,7 +16,7 @@
  * architecture and this keeps it that way.
  *
  * WHAT DELIBERATELY DOES NOT TRAVEL
- * Two keys are excluded on purpose, and the exclusions matter more than the
+ * These keys are excluded on purpose, and the exclusions matter more than the
  * inclusions:
  *
  *   alx-reminders    records that the learner granted notification permission
@@ -30,6 +30,10 @@
  *                    would suppress the learner's first day on the new origin
  *                    from the counts, understating exactly the number this
  *                    move is meant to let us watch.
+ *
+ *   alx-tick-dates   newer than the old address, so nobody arriving from it
+ *                    has any. If the app ever moves again, carry it: it
+ *                    cannot be rebuilt.
  *
  * THE CODEC IS MIRRORED IN bridge/index.html
  * The bridge page cannot import from here — it is a single dependency-free

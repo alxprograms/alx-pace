@@ -316,6 +316,7 @@ only when the learner ticks or the week turns.
 | `alx-theme` | `"light"` \| `"dark"` | `"light"` | yes |
 | `alx-lang` | `"en"` \| `"fr"` \| `"ar"` | browser language | yes |
 | `alx-celebrated` | JSON array of milestone ids already shown, or passed over by *Already started?* (`module:DA-1`, `module:CC-2`, `programme` for DA, `programme:cc` / `programme:gd`) | `[]` | yes (unioned) |
+| `alx-tick-dates` | JSON object, lesson id → the day it was ticked (`{"da-1-w1-ways-of-work":"2026-12-22"}`). Ticks from before this was saved, and those *Already started?* makes, have none. Nothing shows it yet: it is there because it cannot be recovered later | `{}` | **no** — see below |
 | `alx-reminders` | reminder mode | unset | **no** — see below |
 | `alx-metrics-day` | analytics dedupe stamp | unset | **no** — see below |
 | `alx-handoff-done` | ISO date the handoff ran | unset | n/a |
@@ -369,12 +370,14 @@ is indistinguishable from work never done. Everything else is written only if
 the new origin has nothing there, so a stale bookmark cannot overwrite a date
 the learner has since set. The whole thing runs at most once per device.
 
-**Two keys deliberately stay behind.** `alx-reminders` records that the learner
+**Three keys deliberately stay behind.** `alx-reminders` records that the learner
 granted notification permission — permission is origin-scoped and does *not*
 survive the move, so carrying the flag across would leave the app promising a
 weekly nudge it can never send. `alx-metrics-day` is the once-per-day analytics
 dedupe stamp; carrying it would suppress the learner's first day on the new
-origin from the counts.
+origin from the counts. `alx-tick-dates` is newer than the old address, so nobody
+arriving from it has any; if the app ever moves again, carry it, because it
+cannot be rebuilt.
 
 **But dropping the reminder flag silently is its own failure.** A learner who
 had reminders on would find their Monday nudge simply stops, with nothing to
@@ -411,6 +414,7 @@ src/
 │   ├── pacing.js            # deterministic date/pacing engine (pure)
 │   ├── paceStatus.js        # behind / on-track / ahead, catch-up list, forecast
 │   ├── slogans.js           # ALX motivational slogans
+│   ├── tickDates.js         # which day each lesson was ticked (pure)
 │   └── appUrl.js            # canonical address + per-program share URLs
 ├── hooks/
 │   ├── useLocalStorage.js   # defensive persisted state (pure updaters, cross-tab sync)

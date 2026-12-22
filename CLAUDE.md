@@ -178,6 +178,9 @@ across, and the rules encode real reasoning:
   which can only ever produce a *prompt*, never a claim.
 - **`alx-metrics-day` never travels** — it would hide a learner's first day on the
   new origin from the analytics.
+- **`alx-tick-dates` doesn't travel**: it is newer than the old address, so nobody
+  arriving from it has any. A bridge for a future move must carry it; it can't be
+  rebuilt.
 - **`program` never travels — it is derived.** Everyone at the old address was a
   DA learner, so `applyHandoff` pins `program='da'` when it brings progress and
   no program is chosen here (absent or `''`). `main.jsx` runs the handoff
