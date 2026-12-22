@@ -87,3 +87,12 @@ export function trackPacingDaily(paceStatus, program = 'da') {
   }
   for (const event of pacingEvents(paceStatus, program)) send(event, { everyHit: true })
 }
+
+/**
+ * One finished daily Clean Sheet, named by how many of its three mistakes were
+ * found (`clean-sheet-found-3`). Sent as the sheet ends, and a finished sheet
+ * takes no more flags, so each is sent once and every hit counts (see send).
+ */
+export function trackCleanSheet(found) {
+  send(`clean-sheet-found-${found}`, { everyHit: true })
+}

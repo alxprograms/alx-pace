@@ -119,9 +119,11 @@ they have set a start date. Two delivery modes, best available wins:
 [`src/lib/analytics.js`](src/lib/analytics.js) reports aggregate, cookieless
 tallies to the free [GoatCounter](https://www.goatcounter.com) site `alxpace`
 (set in [`src/lib/analyticsConfig.js`](src/lib/analyticsConfig.js)): app opens,
-installed-vs-browser, and once per device per day one event naming the
+installed-vs-browser, once per device per day one event naming the
 learner's week and pace together (`week-4-behind`; other programs prefix their
-weeks, `gd-week-5-behind`). Never anything identifying a learner. Do Not Track
+weeks, `gd-week-5-behind`), and each day's Clean Sheet as it is finished, with
+how many of its three mistakes were found (`clean-sheet-found-3`; practice
+tables are never counted). Never anything identifying a learner. Do Not Track
 and Global Privacy Control are honored, and no third-party script runs (plain
 GET beacons).
 
@@ -136,7 +138,9 @@ limit. The dashboard reads every set of events the app has sent since 20 July
 [alxprograms.github.io/alx-pace/metrics/](https://alxprograms.github.io/alx-pace/metrics/)
 leads with GoatCounter's own number, its **visits** (every page view and event
 it recorded, the "N out of M visits shown" on its page), with what a visit is
-written beside it. Then the charts: active learners each day, the pace mix,
+written beside it. Finished **Clean Sheets** are left out of the visits and have
+a card of their own, so GoatCounter's page shows that many visits more. Then the
+charts: active learners each day, the pace mix,
 and where in the course learners are, with what each chart says written
 beside it. Every number is an exact count, never an average: learners on one
 day, and over several days **learner-days** (one learner on one day), since

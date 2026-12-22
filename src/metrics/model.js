@@ -13,6 +13,8 @@
  * on two devices counts twice; one whose browser sends Do Not Track or
  * Global Privacy Control is not counted. App opens (`/`, `open-*`) are
  * GoatCounter visits: opens by one browser within 8 hours count once.
+ * `clean-sheet-found-3` is a daily puzzle finished, with how many of its
+ * three mistakes were found: a number of its own, never part of the visits.
  *
  * THE STORED FILE (metrics.json on the `metrics` branch)
  *   { version: 1, site, updatedAt, firstDay, lastDay,
@@ -22,6 +24,9 @@
  */
 
 export const STATUSES = ['behind', 'on-track', 'ahead']
+
+/** A finished daily Clean Sheet, by how many of its three mistakes were found. */
+const SHEET = /^clean-sheet-found-([0-3])$/
 
 /* ---------- dates: 'YYYY-MM-DD' strings, computed in UTC ---------- */
 
@@ -187,7 +192,17 @@ export function readDay(counts = {}, program = 'da') {
   const status = Object.fromEntries(STATUSES.map((s) => [s, program === 'da' ? (counts[`status-${s}`] ?? 0) : 0]))
   const weeks = {}
   const weekStatus = {}
+  const paths = {}
+  const sheets = { finished: 0, solved: 0, mistakes: 0 }
   for (const [key, n] of Object.entries(counts)) {
+    const found = SHEET.exec(key)?.[1]
+    if (found) {
+      sheets.finished += n
+      sheets.solved += found === '3' ? n : 0
+      sheets.mistakes += Number(found) * n
+      continue
+    }
+    paths[key] = n
     const m = weekRe.exec(key)
     if (!m) continue
     const week = m[1]
@@ -200,9 +215,15 @@ export function readDay(counts = {}, program = 'da') {
   }
   return {
     active: Object.values(weeks).reduce((a, b) => a + b, 0),
-    // GoatCounter's own count: every path's visits, events included.
-    visits: Object.values(counts).reduce((a, b) => a + b, 0),
-    paths: counts,
+    // GoatCounter's own count: every path's visits, events included, all but
+    // the finished Clean Sheets. The puzzle came five months into the count,
+    // and left in, it would read as more visits rather than as itself.
+    visits: Object.values(paths).reduce((a, b) => a + b, 0),
+    paths,
+    // Daily Clean Sheets finished, how many of those had all three mistakes
+    // found, and the mistakes found in all of them. Every program's, and
+    // anyone's who opened a shared sheet.
+    sheets,
     status,
     weeks,
     weekStatus,
@@ -252,6 +273,11 @@ export function summarize(rows) {
     days: n,
     visits: sum(rows, (r) => r.visits ?? 0),
     paths,
+    sheets: {
+      finished: sum(rows, (r) => r.sheets.finished),
+      solved: sum(rows, (r) => r.sheets.solved),
+      mistakes: sum(rows, (r) => r.sheets.mistakes),
+    },
     learnerDays,
     peak: peak && peak.active > 0 ? { day: peak.day, active: peak.active } : null,
     // Unique learners: nothing identifies a learner from one day to the next,
@@ -340,6 +366,12 @@ export function visitKinds(paths) {
   }
   return kinds
 }
+
+/** The first day on record with a finished Clean Sheet, or null when none has been counted. */
+export const sheetsSince = (days) =>
+  Object.keys(days)
+    .filter((day) => readDay(days[day]).sheets.finished > 0)
+    .sort()[0] ?? null
 
 /** The change from `before` to `after` as a fraction (0.12 = +12%); null with nothing before. */
 export const change = (after, before) => (before > 0 ? (after - before) / before : null)

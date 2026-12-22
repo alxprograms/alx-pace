@@ -6,7 +6,7 @@ import portrait4 from '../../assets/alx/banner-img4.webp'
 import portrait5 from '../../assets/alx/banner-img5.webp'
 import logo from '../../assets/alx/header-logo.svg'
 import { APP_URL, DATA_URL } from '../config.js'
-import { addDays, byWeek, change, lastCompleteDay, mostBehindWeek, readFile, series, shownVisits, summarize, visitKinds, weekdayPattern, STATUSES } from '../model.js'
+import { addDays, byWeek, change, lastCompleteDay, mostBehindWeek, readFile, series, sheetsSince, shownVisits, summarize, visitKinds, weekdayPattern, STATUSES } from '../model.js'
 import { DailyActiveChart, Legend, MeterDial, PaceDial, PaceMixChart, Sparkline, WeeksChart } from './charts.jsx'
 import { fmtChange, fmtDay, fmtInt, fmtPct } from './format.js'
 import { LIME, PACE, PACE_ORDER } from './palette.js'
@@ -27,7 +27,8 @@ import { chartWindow, pickDate, resolveRange, searchForSelection, selectionFromS
   the morning's file also holds today so far, which would read as a drop.
 
   Visits lead the page: GoatCounter's own count, the number its dashboard
-  shows, with what it is written beside it.
+  shows, with what it is written beside it. Finished Clean Sheets are left out
+  of it and have a card of their own.
 
   Every number is an exact count, never an average: learners are people. Over
   one day that is learners; over several, learner-days (one learner on one
@@ -377,7 +378,11 @@ function Report({ file, view, bounds, onSelect, askedPast }) {
     const hasPrior = addDays(from, -length) >= first
     const weekAgo = addDays(from, -7)
     const weekBefore = weekAgo >= first ? series(file.days, weekAgo, weekAgo, PROGRAM)[0].active : null
-    return { rows, s, prior, weeks, paceFrom, hasPrior, weekBefore, win, chartRows }
+    // Counting sheets began long after the first day on record, so their
+    // comparison has a start of its own.
+    const sheetsFrom = sheetsSince(file.days)
+    const sheetsChange = sheetsFrom && addDays(from, -length) >= sheetsFrom ? change(s.sheets.finished, prior.sheets.finished) : null
+    return { rows, s, prior, weeks, paceFrom, hasPrior, weekBefore, win, chartRows, sheetsFrom, sheetsChange }
   }, [file, from, to, length, bounds.first, bounds.last])
 
   const { s, prior, rows, win } = data
@@ -407,7 +412,7 @@ function Report({ file, view, bounds, onSelect, askedPast }) {
   const learnersChange = data.hasPrior ? change(s.learnerDays, prior.learnerDays) : null
   const visitsChange = data.hasPrior ? change(s.visits, prior.visits) : null
   // "Compared with" only when something on the page is.
-  const compared = learnersChange != null || visitsChange != null || (data.hasPrior && priorPaceAll > 0)
+  const compared = learnersChange != null || visitsChange != null || data.sheetsChange != null || (data.hasPrior && priorPaceAll > 0)
   const peakDays = s.peak ? rows.filter((r) => r.active === s.peak.active).length : 0
   const learnersText = oneDay ? plural(s.learnerDays, 'learner', 'learners') : plural(s.learnerDays, 'learner-day', 'learner-days')
   const shown = shownVisits(s.paths, GOATCOUNTER_LISTED)
@@ -479,7 +484,7 @@ function Report({ file, view, bounds, onSelect, askedPast }) {
             <p>
               A visit is anything GoatCounter recorded for Pace: each time the app is opened (the page view), how it was opened (from the home
               screen or in a browser), and, once a day for each learner, their week and pace. Opens from one browser within 8 hours of each
-              other count once.
+              other count once. Finished Clean Sheets are left out: they have a number of their own, below.
             </p>
             <p>
               So one learner’s first open of the day makes three visits (four or five with the app before 11 October)
@@ -493,8 +498,14 @@ function Report({ file, view, bounds, onSelect, askedPast }) {
               )}
             </p>
             <p>
-              It is GoatCounter’s own count, the total at the top of its page, where “N out of M visits shown” means the visits on the{' '}
-              {GOATCOUNTER_LISTED} paths it lists out of them all.{' '}
+              It is GoatCounter’s own count, the total at the top of its page
+              {s.sheets.finished > 0 && (
+                <>
+                  {' '}
+                  less the <Em>{plural(s.sheets.finished, 'Clean Sheet', 'Clean Sheets')}</Em> finished
+                </>
+              )}
+              . “N out of M visits shown” there means the visits on the {GOATCOUNTER_LISTED} paths it lists out of them all.{' '}
               {lastCutShort
                 ? `Counted to ${updated} West Africa Time, when these numbers were collected; GoatCounter’s ${fmtDay(to, { day: 'numeric', month: 'short' })} runs on to 01:00 there, and the morning’s numbers add its last hour.`
                 : `Counted to the end of ${fmtDay(to, { day: 'numeric', month: 'short' })}${to === bounds.last ? '; GoatCounter’s page also counts today so far.' : ', the same as GoatCounter shows for these dates.'}`}
@@ -592,6 +603,8 @@ function Report({ file, view, bounds, onSelect, askedPast }) {
           </dl>
         </div>
       </section>
+
+      <CleanSheets sheets={s.sheets} delta={data.sheetsChange} since={data.sheetsFrom} from={from} to={to} period={period} />
 
       <Question
         number="01"
@@ -853,6 +866,65 @@ function UniqueLearners({ unique, oneDay, period, peak, peakDays, dayName }) {
   )
 }
 
+/**
+ * Daily Clean Sheets finished: a number of its own, not part of the visits.
+ * `since` is the first day one was counted. Learners could play before that,
+ * so earlier days show no number, never a 0 that says nobody did.
+ */
+function CleanSheets({ sheets, delta, since, from, to, period }) {
+  const { finished, solved, mistakes } = sheets
+  const counted = since != null && since <= to
+  const first = since && fmtDay(since, { day: 'numeric', month: 'short', year: 'numeric' })
+  return (
+    <section className="pulse-card mt-5 grid gap-8 lg:grid-cols-12" aria-label="Clean Sheets finished">
+      <div className="min-w-0 lg:col-span-5">
+        <p className="pulse-label">Clean Sheets finished</p>
+        <div className="mt-4 flex flex-wrap items-end gap-3">
+          <p className="text-6xl font-semibold leading-none tracking-tight text-white sm:text-7xl">{counted ? fmtInt(finished) : '–'}</p>
+          <Delta value={delta} />
+        </div>
+        <p className="mt-3 text-sm text-[#A9B3D6]">
+          {!since
+            ? 'None counted yet. Each day’s are added the next morning.'
+            : !counted
+              ? `The first was counted later, on ${first}.`
+              : from < since
+                ? `Since the first was counted, on ${first}`
+                : `Finished ${period}`}
+        </p>
+        {finished > 0 && (
+          <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-white/[0.08] pt-4">
+            <div>
+              <dt className="text-xs text-[#A9B3D6]">All three mistakes found</dt>
+              <dd className="mt-1 text-xl font-semibold text-white">
+                {fmtInt(solved)} <span className="ms-0.5 text-xs font-normal text-[#A9B3D6]">{fmtPct(solved / finished)}</span>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[#A9B3D6]">Mistakes found</dt>
+              <dd className="mt-1 text-xl font-semibold text-white">{fmtInt(mistakes)}</dd>
+            </div>
+          </dl>
+        )}
+      </div>
+      <div className="min-w-0 lg:col-span-7 lg:border-s lg:border-white/[0.08] lg:ps-8">
+        <h3 className="text-sm font-semibold text-white">What is counted</h3>
+        <div className="mt-3 space-y-3 text-sm leading-relaxed text-[#A9B3D6]">
+          <p>
+            Clean Sheet is the daily puzzle in Pace: a small table with three mistakes to find. Each day’s sheet is counted as it is finished,
+            once in each browser: when the third mistake is found, or at the third miss.
+          </p>
+          <p>
+            Practice tables and sheets left halfway aren’t counted. Anyone can play from a shared link, without a course under way, so this
+            is a number of sheets, not of learners.
+          </p>
+          <p>They aren’t in the visits above. GoatCounter counts each one as a visit, so its own total is higher by this many.</p>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 /** One kind of visit, in the visits card. */
 function VisitKind({ label, value }) {
   return (
@@ -967,7 +1039,9 @@ function Footer() {
         </li>
         <li>Every number is an exact count. Nothing is averaged: learners are people, and an average of people is never a whole number.</li>
         <li>Week is the learner’s week by the course calendar, from their start date; pace is worked out from the lessons they have ticked.</li>
-        <li>A visit is GoatCounter’s count: every page view and event it recorded (see “What a visit is”, above).</li>
+        <li>
+          A visit is GoatCounter’s count: every page view and event it recorded, except finished Clean Sheets (see “What a visit is”, above).
+        </li>
       </ul>
       <p className="mt-4">
         Collected from{' '}

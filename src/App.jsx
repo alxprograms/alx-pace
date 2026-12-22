@@ -11,8 +11,8 @@ import {
 } from './lib/milestones'
 import { computePaceStatus } from './lib/paceStatus'
 import { saveReminderState } from './lib/reminderStore'
-import { trackAppOpen, trackPacingDaily } from './lib/analytics'
-import { CLEAN_SHEET_HASH } from './lib/cleanSheet'
+import { trackAppOpen, trackCleanSheet, trackPacingDaily } from './lib/analytics'
+import { CLEAN_SHEET_HASH, flagsOf, scoreOf } from './lib/cleanSheet'
 import { useLang } from './i18n/LanguageContext'
 import { useLearnerProfile } from './hooks/useLearnerProfile'
 import { useTheme } from './hooks/useTheme'
@@ -344,6 +344,12 @@ export default function App() {
   // The day's Clean Sheet, over the page. A celebration waits for it to close:
   // a shared link can open it on arrival, with a milestone still to be shown.
   const [cleanSheetOpen, openCleanSheet, closeCleanSheet] = useHashOpen(CLEAN_SHEET_HASH)
+  const flagSheet = (n, flag) => {
+    flagCleanSheet(n, flag)
+    // Counted with the flag that ends it, never on seeing a finished one again.
+    const { over, found } = scoreOf([...flagsOf(cleanSheets, n), flag])
+    if (over) trackCleanSheet(found)
+  }
 
   // See takeStep. Declared after shownMilestone, which it reads: a milestone
   // dialogue that the step brought up (switching to a program with a module
@@ -617,7 +623,7 @@ export default function App() {
         <CleanSheet
           today={today}
           sheets={cleanSheets}
-          onFlag={flagCleanSheet}
+          onFlag={flagSheet}
           onClose={closeCleanSheet}
         />
       ) : shownMilestone ? (
