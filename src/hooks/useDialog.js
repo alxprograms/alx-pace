@@ -28,7 +28,8 @@ export function useDialog({ overlay, box, start, onDismiss }) {
     // that control focused.
     const previous = document.activeElement
     const opener = overlay.current.contains(previous) ? null : previous
-    start.current?.focus()
+    // Without scrolling to it: a card taller than the screen opens at its top.
+    start.current?.focus({ preventScroll: true })
     const behind = [...overlay.current.parentElement.children].filter(
       (el) => el !== overlay.current && !el.hasAttribute('inert'),
     )

@@ -58,6 +58,7 @@ runs after those gates pass on `main`.
 | **Get ahead** | Once this week is done, the focus card says so and lists the first three open items of the next week with anything to tick (catch-up weeks skipped), so there is always something to tick; from the next visit, the week's ticks fold behind *Show N done*. A learner with anything overdue catches up first instead. |
 | **Graded Milestones** | Evaluation quizzes, graded tests, integrated projects, module quizzes and mastery projects due this week are surfaced prominently; once all of them were done before a visit, the card is one green line. |
 | **Progress** | Overall % complete across every item in the program, plus per-week counts. In an active week the status card also shows it in one line ("41% · 11 of 27"), and in Creative Tech the progress card names the module of the week (*Module 3 of 10 · Poster Design & Visual Composition*, 0/31). |
+| **Moments** | A lesson ticked, a week finished and a module finished are each marked once, as they happen: the box jumps and its tick is drawn; the week's number flips over into a green tick with a burst of confetti; a medal with the module's code drops into the card that offers the LinkedIn post. Nothing plays as Pace opens, and nothing loops. A phone set to reduce motion shows the medal and moves nothing. |
 | **Your pace** | Where the learner stands against the plan, by the status card's own rule (see [The finish forecast](#the-finish-forecast)): *On track for Dec 16, 2026*, *≈ 4 weeks behind · oldest open: Week 3* or *≈ 2 weeks ahead of plan*, with the finish that puts them on, from the first visit. Lessons (or items) a week follow once a week's worth is ticked. |
 | **Clean Sheet** | A daily puzzle, opened from the foot of the status card: a small table, the same for everyone that day, with three mistakes to find before three misses. Each one found says why it is wrong and what would catch it in a real spreadsheet (*=COUNTBLANK(D2:D7) counts the empty cells. Here it gives 1.*). Easy on Monday, hard on Sunday; practice tables any time; the result shares to WhatsApp, and its link (`#clean-sheet`) opens the puzzle for anyone. A missed day costs nothing. Every sheet is worked out from its date on the phone, so it is free, works offline and never runs out. |
 | **Select XI** | A daily SQL game, beside Clean Sheet in the status card for Data Analytics learners. The learner is the database: three queries, the same for everyone that day, each fill one line of a football team with the players they return, and three wrong calls end the match. A wrong pick shows why its row isn't returned (*NULL <> 'Drums'* unknown), every query ends with a one-line lesson, and tapping a keyword says what it does. Easy on Monday, hard on Sunday; practice matches any time; the result shares to WhatsApp, and its link (`#select-xi`) opens the game for anyone. Like Clean Sheet it is worked out from the date on the phone, and a missed day costs nothing. |
@@ -469,18 +470,21 @@ src/
 │   ├── selectXi.js          # Select XI: which team is whose day, scores, sharing (pure)
 │   ├── seeded.js            # both games' randomness: the same number, the same puzzle
 │   ├── daily.js             # both games' days: which number is today's
+│   ├── confetti.js          # the confetti: its pieces, and where each is by when (pure)
 │   └── appUrl.js            # canonical address + per-program share URLs
 ├── hooks/
 │   ├── useLocalStorage.js   # defensive persisted state (pure updaters, cross-tab sync)
 │   ├── useLearnerProfile.js # the zero-login profile (name/date/completed)
 │   ├── useDialog.js         # focus, Escape and Tab for a dialogue over the page
 │   ├── useHashOpen.js       # a dialogue the Back button closes and a link opens
+│   ├── useWentUp.js         # the moment something is ticked or finished, to mark it once
 │   └── useTheme.js          # light/dark, persisted
 ├── components/              # AlxLogo, PersonalizationWidget, ProgramPicker,
 │                            # CurrentFocusCard, GradedMilestonesAlert, ProgressBar,
 │                            # WeekAccordion, CountdownState, GraduationState,
-│                            # StartDatePrompt, Footer, CleanSheet and SelectXi (each
-│                            # with its Row and Art; GameParts and GameRow are shared)
+│                            # StartDatePrompt, Footer, Medal, Burst (the confetti),
+│                            # CleanSheet and SelectXi (each with its Row and Art;
+│                            # GameParts and GameRow are shared)
 ├── metrics/                 # the learner dashboard and the job that feeds it
 │   ├── model.js             #   counts → days → summaries, the Friday digest (pure)
 │   ├── goatcounter.js       #   GoatCounter API client (paging, rate limits)
@@ -503,11 +507,11 @@ scripts it does not cover, such as Arabic):
 | Token | Hex | Use |
 | --- | --- | --- |
 | Deep Navy | `#03134F` / `#020B33` | hero banner, dark-mode surfaces |
-| Cobalt | `#0452F0` (`#0345C9` for small text) | primary brand blue, CTAs, focus ring |
-| Lime | `#C4E878` / `#DAF2A7` | signature accent, chips, current-week highlight, focus ring on navy |
+| Cobalt | `#0452F0` (`#0345C9` for small text) | primary brand blue, CTAs, focus ring, the status card and *Catch up first* when behind |
+| Lime | `#C4E878` / `#DAF2A7` | signature accent, chips, current-week highlight, focus ring on navy and cobalt, the medal |
 | Violet | `#5F3DC4` | graded-milestone alerts, exams |
 | Green | `#02B75E` | integrated projects, completed weeks |
-| Amber | `#EAB308` | graded tests |
+| Amber | `#EAB308` | graded tests, the small *overdue* and *weeks behind* labels |
 | Ink | `#1C1F2A` | body text on light |
 | Off-white | `#F8F8F8` | page background (light) |
 
@@ -516,11 +520,12 @@ official assets from alxafrica.com (this is an internal ALX learner tool).
 
 Built for **375px+** smartphone browsers: 44px minimum tap targets, safe-area
 insets, WCAG-AA text contrast in both themes, `prefers-reduced-motion` support,
-and a theme-aware focus ring: cobalt on light surfaces, lime on navy ones (the
-hero is navy in both themes; mark such a surface `on-navy`). Native controls
-follow the app's theme, not the phone's. Each setup step hands focus to the
-next card's heading, and the milestone dialogue keeps focus inside it and hands
-it back when it closes.
+and a theme-aware focus ring: cobalt on light surfaces, lime on navy and cobalt
+ones. The hero is navy in both themes: mark such a surface `on-navy`. The status
+card of a learner who is behind is cobalt in both: `on-cobalt`, which also gives
+whatever sits on it the `on-cobalt:` variant. Native controls follow the app's
+theme, not the phone's. Each setup step hands focus to the next card's heading,
+and the milestone dialogue keeps focus inside it and hands it back when it closes.
 
 ---
 

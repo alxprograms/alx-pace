@@ -157,12 +157,17 @@
     above, so a field that draws its own focus border (outline-none) still
     does. Native controls take the dark scheme, so the hero's date editor
     draws its calendar icon light on the navy field.
+
+    The "Catch-up nudge" is cobalt in both themes, and a cobalt ring would not
+    show on it at all: lime is 4.4:1 there. What it holds takes the on-cobalt:
+    colours (tailwind.config.js).
   */
-  .on-navy {
+  .on-navy,
+  .on-cobalt {
     color-scheme: dark;
   }
 
-  :where(.on-navy) :focus-visible {
+  :where(.on-navy, .on-cobalt) :focus-visible {
     outline-color: #c4e878;
   }
 
@@ -183,6 +188,7 @@
     *,
     ::before,
     ::after {
+      animation-delay: 0s !important;
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
@@ -208,6 +214,207 @@
   /* Minimum 44px tap target for accessibility on phones. */
   .tap-target {
     @apply min-h-[44px] min-w-[44px];
+  }
+
+  /*
+    A lesson ticked, a week finished, a module finished: each is marked once, as
+    it happens (useWentUp), never as the page loads and never in a loop. Only
+    transform and opacity move, a tick being drawn aside, so a slow phone keeps
+    up, and the reduced-motion rule above stills them all: what only flies past
+    is unseen before and after. The confetti is Burst.jsx's.
+  */
+  .pop-box,
+  .pop-week {
+    position: relative;
+  }
+
+  .pop-box {
+    animation: pop-box 0.5s ease-out;
+  }
+
+  /* The tick is written, short stroke first, as it swells. */
+  .pop-tick {
+    animation: pop-tick 0.5s ease-out;
+  }
+
+  .pop-tick path {
+    animation: tick-draw 0.26s 0.06s ease-out backwards;
+  }
+
+  .pop-week {
+    animation: pop-week 0.7s;
+  }
+
+  .pop-count {
+    animation: pop-count 0.5s ease-out;
+  }
+
+  .pop-line {
+    animation: pop-line 0.5s ease-out;
+  }
+
+  .pop-box::after,
+  .pop-week::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border: 3px solid theme('colors.cobalt.DEFAULT');
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+    animation: pop-ring 0.5s 0.08s cubic-bezier(0.1, 0.7, 0.3, 1);
+  }
+
+  .pop-week::after {
+    inset: 0;
+    border-color: theme('colors.alxgreen.DEFAULT');
+    animation-duration: 0.6s;
+    animation-delay: 0.2s;
+  }
+
+  /* Colour runs along the row, from the side it is read from, and is gone. */
+  .sweep {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .sweep::before,
+  .sweep-bar {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(90deg, transparent, theme('colors.lime.400') 86%, transparent);
+    transform-origin: left;
+    opacity: 0;
+    pointer-events: none;
+    animation: sweep 0.65s cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+
+  .sweep-green::before,
+  .sweep-green.sweep-bar {
+    background: linear-gradient(90deg, transparent, rgb(2 183 94 / 0.6) 86%, transparent);
+    animation-duration: 0.85s;
+  }
+
+  [dir='rtl'] .sweep::before,
+  [dir='rtl'] .sweep-bar {
+    transform-origin: right;
+    background: linear-gradient(-90deg, transparent, theme('colors.lime.400') 86%, transparent);
+  }
+
+  [dir='rtl'] .sweep-green::before,
+  [dir='rtl'] .sweep-green.sweep-bar {
+    background: linear-gradient(-90deg, transparent, rgb(2 183 94 / 0.6) 86%, transparent);
+  }
+
+  /* The checklist's card lights up round its edge as its week is finished. */
+  .flare::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    box-shadow:
+      0 0 0 5px rgb(196 232 120 / 0.75),
+      0 0 36px 10px rgb(4 82 240 / 0.4);
+    opacity: 0;
+    pointer-events: none;
+    animation: flare 0.9s ease-out;
+  }
+
+  /*
+    Confetti (Burst.jsx), from the middle of what holds it. It comes out from
+    behind whatever is drawn after it, and passes over the words.
+  */
+  .burst {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    pointer-events: none;
+  }
+
+  /* Shown by Burst.jsx while it is drawn on. */
+  .burst canvas {
+    display: none;
+    position: absolute;
+  }
+
+  [dir='rtl'] .burst {
+    transform: scaleX(-1);
+  }
+
+  /* The middle of the medal's disc. */
+  .medal > .burst {
+    top: 70.3%;
+  }
+
+  .veil-in {
+    animation: veil-in 0.2s 0.08s ease-out backwards;
+  }
+
+  .card-in {
+    animation: card-in 0.8s 0.1s backwards;
+  }
+
+  .pop-title {
+    transform-origin: left;
+    animation: pop-title 0.45s 0.6s ease-out;
+  }
+
+  [dir='rtl'] .pop-title {
+    transform-origin: right;
+  }
+
+  .medal {
+    position: absolute;
+    top: 0;
+    width: 88px;
+    height: 118px;
+  }
+
+  /* Cut along the card's top edge only: the swing goes past the sides. */
+  .medal-cut {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 -60px -60px);
+  }
+
+  .medal-drop {
+    transform-origin: 50% -39%;
+    animation: medal-drop 1.25s 0.28s backwards;
+  }
+
+  .medal-shine {
+    opacity: 0;
+    animation: medal-shine 0.5s 1.15s ease-in-out;
+  }
+
+  .medal-rays,
+  .medal-ring {
+    position: absolute;
+    left: 50%;
+    top: 70.3%;
+    z-index: -1;
+    opacity: 0;
+  }
+
+  .medal-rays {
+    width: 192px;
+    max-width: none;
+    height: 192px;
+    margin: -96px;
+    fill: theme('colors.lime.400');
+    animation: medal-rays 1.15s 0.54s ease-out;
+  }
+
+  .medal-ring {
+    width: 66px;
+    height: 66px;
+    margin: -33px;
+    border: 4px solid theme('colors.cobalt.DEFAULT');
+    border-radius: 50%;
+    animation: medal-ring 0.55s 0.56s cubic-bezier(0.1, 0.7, 0.3, 1);
   }
 
   /*
@@ -252,5 +459,241 @@
 @supports (scrollbar-color: auto) {
   html.dark * {
     scrollbar-color: #132d85 transparent;
+  }
+}
+
+@keyframes pop-box {
+  18% {
+    transform: scale(0.76);
+  }
+  46% {
+    transform: scale(1.26);
+  }
+  70% {
+    transform: scale(0.93);
+  }
+  86% {
+    transform: scale(1.04);
+  }
+}
+
+@keyframes pop-tick {
+  0% {
+    transform: scale(0.6) rotate(-14deg);
+  }
+  48% {
+    transform: scale(1.65) rotate(6deg);
+  }
+  72% {
+    transform: scale(0.9);
+  }
+}
+
+/* The Check icon's line is 22.6 long: drawn from its far end, the way a hand does. */
+@keyframes tick-draw {
+  from {
+    stroke-dasharray: 23;
+    stroke-dashoffset: 23;
+  }
+  to {
+    stroke-dasharray: 23;
+    stroke-dashoffset: 46;
+  }
+}
+
+@keyframes pop-week {
+  0% {
+    transform: perspective(240px) rotateY(-220deg) scale(0.5);
+    animation-timing-function: cubic-bezier(0.25, 0.6, 0.35, 1);
+  }
+  42% {
+    transform: perspective(240px) rotateY(0deg) scale(1.52);
+    animation-timing-function: ease-in-out;
+  }
+  64% {
+    transform: perspective(240px) rotateY(0deg) scale(0.86);
+    animation-timing-function: ease-in-out;
+  }
+  82% {
+    transform: perspective(240px) rotateY(0deg) scale(1.08);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: perspective(240px) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes pop-count {
+  0% {
+    transform: scale(0.7);
+  }
+  40% {
+    transform: scale(1.42);
+  }
+  70% {
+    transform: scale(0.94);
+  }
+}
+
+@keyframes pop-line {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.92);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.025);
+  }
+  75% {
+    transform: translateY(1px) scale(0.995);
+  }
+}
+
+@keyframes pop-ring {
+  from {
+    opacity: 0.9;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2);
+  }
+}
+
+@keyframes sweep {
+  0% {
+    opacity: 0.9;
+    transform: scaleX(0);
+  }
+  60% {
+    opacity: 0.7;
+    transform: none;
+  }
+}
+
+@keyframes flare {
+  25% {
+    opacity: 1;
+  }
+}
+
+@keyframes veil-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+  The card springs up and settles, then jolts as the medal lands on it. One
+  animation for both: a browser redraws the whole card on every frame if two of
+  them move it.
+*/
+@keyframes card-in {
+  0% {
+    opacity: 0;
+    transform: translateY(70px) scale(0.92);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  18% {
+    opacity: 1;
+  }
+  36% {
+    transform: translateY(-7px) scale(1.012);
+    animation-timing-function: ease-in-out;
+  }
+  52%,
+  57% {
+    transform: translateY(0) scale(1);
+    animation-timing-function: ease-out;
+  }
+  68% {
+    transform: translateY(9px) scale(1);
+    animation-timing-function: ease-out;
+  }
+  82% {
+    transform: translateY(-3px) scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  91% {
+    transform: translateY(1px) scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pop-title {
+  30% {
+    transform: scale(1.1);
+  }
+  62% {
+    transform: scale(0.98);
+  }
+}
+
+@keyframes medal-drop {
+  /* Straight down and hard, large as it hits, then a swing that dies away. */
+  0% {
+    transform: translateY(-230px) rotate(-14deg) scale(1.3);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
+  }
+  22% {
+    transform: translateY(-20px) rotate(0deg) scale(1.16);
+    animation-timing-function: ease-out;
+  }
+  34% {
+    transform: translateY(-6px) rotate(11deg) scale(0.98);
+    animation-timing-function: ease-in-out;
+  }
+  50% {
+    transform: translateY(0) rotate(-9deg) scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  65% {
+    transform: translateY(0) rotate(6deg) scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  79% {
+    transform: translateY(0) rotate(-3deg) scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  90% {
+    transform: translateY(0) rotate(1.2deg) scale(1);
+    animation-timing-function: ease-in-out;
+  }
+}
+
+@keyframes medal-shine {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 0.75;
+    transform: translateX(104px);
+  }
+}
+
+@keyframes medal-rays {
+  0% {
+    transform: rotate(-20deg) scale(0.3);
+  }
+  25%,
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(26deg) scale(1.05);
+  }
+}
+
+@keyframes medal-ring {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.5);
   }
 }

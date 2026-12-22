@@ -8,8 +8,10 @@ import {
   Target,
   Zap,
 } from 'lucide-react'
+import Burst from './Burst'
 import LessonRow from './LessonRow'
 import SteadyText, { widestCounts } from './SteadyText'
+import { useWentUp } from '../hooks/useWentUp'
 import { useLang } from '../i18n/LanguageContext'
 import { useKeptInPlace, withKept } from '../hooks/useKeptInPlace'
 import { nextCheckpoint } from '../lib/schedule'
@@ -107,6 +109,11 @@ export default function CurrentFocusCard({
     onToggle(id)
   }
 
+  // The last tick of the week, made on the card: its note, and the card, mark it.
+  const justDone = useWentUp(
+    layout.weekDone && layout.cleared && total > 0 && done === total && catchUp.length === 0,
+  )
+
   if (!week) return null
 
   const isCatchUp = week.isBuffer && week.lessons.length === 0
@@ -118,7 +125,9 @@ export default function CurrentFocusCard({
 
   return (
     <section
-      className="relative overflow-hidden rounded-2xl border-2 border-lime bg-white p-4 shadow-glow dark:bg-navy-900"
+      className={`relative rounded-2xl border-2 border-lime bg-white p-4 shadow-glow dark:bg-navy-900 ${
+        justDone ? 'flare' : ''
+      }`}
       aria-label={t.focusAria(weekName)}
     >
       <div className="mb-3 flex items-start justify-between gap-3">
@@ -153,9 +162,7 @@ export default function CurrentFocusCard({
           </div>
         </div>
         {!isCatchUp && (
-          <span className="flex-none rounded-full bg-navy-900/5 px-2.5 py-1 text-xs font-bold tabular-nums dark:bg-white/10">
-            {done}/{total}
-          </span>
+          <Count done={done} total={total} />
         )}
       </div>
 
@@ -206,6 +213,7 @@ export default function CurrentFocusCard({
             unit={unit}
             noted={layout.weekDone && layout.cleared}
             overdue={catchUp.length > 0}
+            justDone={justDone}
           />
 
           {/* Keyed per week too: the rows it keeps reset with the week. */}
@@ -251,7 +259,7 @@ export default function CurrentFocusCard({
  * learner six lessons behind, and a screen reader announced it. An earlier
  * lesson unticked in the roadmap hides it the same way, its place held.
  */
-function WeekList({ lessons, completedSet, onToggle, unit, noted, overdue }) {
+function WeekList({ lessons, completedSet, onToggle, unit, noted, overdue, justDone }) {
   const { t } = useLang()
   const [kept, keep] = useKeptInPlace(onToggle)
   const [showDone, setShowDone] = useState(false)
@@ -333,7 +341,7 @@ function WeekList({ lessons, completedSet, onToggle, unit, noted, overdue }) {
       <div role="status" aria-live="polite" className={noted ? 'mt-2' : ''}>
         {noted &&
           (allDone && !overdue ? (
-            <AllClear text={t.weekAllDone} />
+            <AllClear text={t.weekAllDone} pop={justDone} />
           ) : (
             <Held>
               <AllClear text={t.weekAllDone} />
@@ -687,17 +695,19 @@ function useHeldRows(open, limit, onToggle, initial) {
 function CatchUpFirst({ items, completedSet, onToggle, headingRef, unit, nextCatchUp, cleared, weekDone }) {
   const { t, lang } = useLang()
   const { rows, more, moreOnArrival, tick } = useHeldRows(items, CATCH_UP_FIRST_LIMIT, onToggle)
+  const justCleared = useWentUp(cleared && items.length === 0)
 
   if (rows.length === 0) return null
   const moreLine = (n) => (
-    <p className="mt-1 px-2.5 text-xs font-semibold text-amber-700 dark:text-amber">
+    <p className="mt-1 px-2.5 text-xs font-semibold text-cobalt-600 dark:text-lime">
       {t.catchUpFirstMore(n, unit)}
     </p>
   )
 
   return (
     <>
-      <div className="-mx-1 mb-4 rounded-xl border-2 border-amber/40 bg-amber/10 p-2">
+      {/* The nudge's blue, as a tint: its "Catch up now" lands here. */}
+      <div className="-mx-1 mb-4 rounded-xl border-2 border-cobalt/30 bg-tint p-2 dark:border-cobalt dark:bg-cobalt/20">
         {/*
           The status card's "Catch up now" scrolls this heading into view and
           focuses it; the scroll margin keeps the section's edge on screen.
@@ -705,7 +715,7 @@ function CatchUpFirst({ items, completedSet, onToggle, headingRef, unit, nextCat
         <h3
           ref={headingRef}
           tabIndex={-1}
-          className="flex scroll-mt-5 items-center gap-1.5 px-2.5 pb-1 pt-0.5 text-xs font-bold uppercase tracking-widest text-amber-700 dark:text-amber"
+          className="flex scroll-mt-5 items-center gap-1.5 px-2.5 pb-1 pt-0.5 text-xs font-bold uppercase tracking-widest text-cobalt-600 dark:text-lime"
         >
           <RefreshCcw size={14} strokeWidth={2.5} className="flex-none" aria-hidden="true" />
           {t.catchUpFirst}
@@ -749,6 +759,7 @@ function CatchUpFirst({ items, completedSet, onToggle, headingRef, unit, nextCat
               <AllClear
                 text={weekDone ? t.catchUpAllClear : t.catchUpFirstDone}
                 texts={[t.catchUpFirstDone, t.catchUpAllClear]}
+                pop={justCleared}
               />
             ) : (
               <Held>
@@ -891,15 +902,38 @@ function GetAheadList({ weeks, completedSet, onToggle, unit }) {
   )
 }
 
-/** A green all-clear; `texts`, every wording it can come to, holds its size. */
-function AllClear({ text, texts }) {
+/** "1/2", which jumps when a tick puts it up. A new count is a new element, so each one jumps. */
+function Count({ done, total }) {
+  const up = useWentUp(done)
   return (
-    <p className="flex items-start gap-2 rounded-xl bg-alxgreen/10 p-3 text-sm font-medium">
-      <CheckCircle2
-        size={18}
-        className="mt-0.5 flex-none text-alxgreen-700 dark:text-alxgreen"
-        aria-hidden="true"
-      />
+    <span
+      key={done}
+      className={`flex-none rounded-full bg-navy-900/5 px-2.5 py-1 text-xs font-bold tabular-nums dark:bg-white/10 ${
+        up ? 'pop-count sweep' : ''
+      }`}
+    >
+      {done}/{total}
+    </span>
+  )
+}
+
+/**
+ * A green all-clear; `texts`, every wording it can come to, holds its size.
+ * `pop` where a tick has just earned it: it lands with confetti.
+ */
+function AllClear({ text, texts, pop = false }) {
+  return (
+    <p
+      className={`flex items-start gap-2 rounded-xl bg-alxgreen/10 p-3 text-sm font-medium ${
+        pop ? 'pop-line sweep sweep-green' : ''
+      }`}
+    >
+      <span className="relative mt-0.5 flex-none">
+        {pop && <Burst kind="week" />}
+        <span className={`block rounded-full text-alxgreen-700 dark:text-alxgreen ${pop ? 'pop-week' : ''}`}>
+          <CheckCircle2 size={18} aria-hidden="true" />
+        </span>
+      </span>
       {texts ? <SteadyText texts={texts}>{text}</SteadyText> : <span>{text}</span>}
     </p>
   )

@@ -226,7 +226,7 @@ describe('the roadmap marks the weeks gone by that still have items open', () =>
     [...region(en.fullCurriculumAria).querySelectorAll('button[aria-controls^="week-panel-"]')].find(
       (b) => b.querySelector('p')?.textContent === label,
     )
-  const tile = (row) => row.querySelector('span')
+  const tile = (row) => row.querySelector('.h-8.w-8')
   /** A row's chips as a learner sees them: none held unseen, each wording once. */
   const chips = (row) =>
     [...row.querySelectorAll('.alx-chip:not([aria-hidden="true"])')].map((chip) => {

@@ -1,6 +1,8 @@
 import { useId, useRef } from 'react'
 import { Check, HelpCircle, PencilRuler } from 'lucide-react'
+import Burst from './Burst'
 import GradedBadge from './GradedBadge'
+import { useWentUp } from '../hooks/useWentUp'
 import { useLang } from '../i18n/LanguageContext'
 
 /**
@@ -30,6 +32,7 @@ export const DONE_TEXT = 'text-ink-mute dark:text-paper/60'
 export default function LessonRow({ lesson, checked, onToggle, highlight = false, meta = '' }) {
   const { t } = useLang()
   const titleId = useId()
+  const justTicked = useWentUp(checked)
   // Whether this row's previous click toggled it as a single click: the way a
   // double or triple click that selects the row's text begins.
   const toggledByLastClick = useRef(false)
@@ -82,7 +85,7 @@ export default function LessonRow({ lesson, checked, onToggle, highlight = false
       onClickCapture={tickFromRow}
       className={`group flex cursor-pointer touch-manipulation gap-3 rounded-xl p-2.5 transition-colors ${
         highlight ? 'bg-lime/10 dark:bg-lime/5' : ''
-      } hover:bg-navy-900/[0.04] dark:hover:bg-white/[0.05]`}
+      } ${justTicked ? 'sweep' : ''} hover:bg-navy-900/[0.04] dark:hover:bg-white/[0.05]`}
     >
       {/*
         Named by the lesson itself, so a screen reader says "<title>, checkbox,
@@ -95,13 +98,14 @@ export default function LessonRow({ lesson, checked, onToggle, highlight = false
         aria-checked={checked}
         aria-labelledby={titleId}
         onClick={() => onToggle(lesson.id)}
-        className={`tap-target mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-md border-2 transition-all ${
+        className={`tap-target mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-md border-2 transition-all ${justTicked ? 'pop-box' : ''} ${
           checked
             ? 'border-cobalt bg-cobalt text-white'
             : 'border-ink/50 bg-transparent text-transparent hover:border-cobalt dark:border-white/40'
         }`}
       >
-        <Check size={16} strokeWidth={3} aria-hidden="true" />
+        <Check size={16} strokeWidth={3} className={justTicked ? 'pop-tick' : ''} aria-hidden="true" />
+        {justTicked && <Burst kind="tick" />}
       </button>
 
       <div className="min-w-0 flex-1">

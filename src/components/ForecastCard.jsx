@@ -5,8 +5,8 @@ import { useLang } from '../i18n/LanguageContext'
 import { formatHumanDate } from '../lib/formatDate'
 
 /*
-  The chip's tone is the verdict's, in the status card's colours: amber behind,
-  cobalt on track, green ahead or finished. Each has its own dark pair. The
+  The chip's tone is the verdict's: amber behind, cobalt on track, green ahead
+  or finished. Each has its own dark pair. The
   amber one had none, so in dark mode "≈ 11 weeks behind plan" kept amber-700,
   made for white, and measured 2.6:1 on the navy card; bright amber on its own
   tint is about 6.5:1.

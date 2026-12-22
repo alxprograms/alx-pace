@@ -172,22 +172,23 @@ describe('a setup step hands focus to the heading of the card that replaces it',
 })
 
 describe('every focus ring can be seen', () => {
-  it('draws a roadmap week’s ring inside its card, which clips anything outside', () => {
+  it('draws a roadmap week’s ring inside its card, along the card’s curve', () => {
     render({ program: 'da', startDate: iso(-24), 'alx-celebrated': allCelebrated })
     const weeks = [...container.querySelectorAll('button[aria-controls^="week-panel-"]')]
     expect(weeks).toHaveLength(SCHEDULES.da.weeks.length)
     for (const week of weeks) {
-      expect(week.closest('.alx-card').classList).toContain('overflow-hidden')
       expect(week.classList).toContain('focus-visible:outline-offset-[-3px]')
-      // The card's corner, so the ring follows the curve that clips it; an
-      // open week's header has square bottom corners above its lessons.
+      // The card's corner, so the ring follows its curve; an open week's
+      // header has square bottom corners above its lessons.
       const open = week.getAttribute('aria-expanded') === 'true'
       expect(week.classList).toContain(open ? 'rounded-t-[15px]' : 'rounded-[15px]')
     }
   })
 
-  it('turns the ring lime on navy surfaces, in the light theme too', () => {
-    expect(css).toMatch(/:where\(\.on-navy\) :focus-visible\s*\{\s*outline-color:\s*#c4e878;?\s*\}/)
+  it('turns the ring lime on navy and cobalt surfaces, in the light theme too', () => {
+    expect(css).toMatch(
+      /:where\(\.on-navy, \.on-cobalt\) :focus-visible\s*\{\s*outline-color:\s*#c4e878;?\s*\}/,
+    )
     render({ program: 'da', startDate: iso(-24), 'alx-celebrated': allCelebrated })
     expect(hero().classList).toContain('on-navy')
   })
@@ -216,7 +217,7 @@ describe('native controls follow the app’s theme, not the phone’s', () => {
   })
 
   it('is dark on navy surfaces, whose date editor sits on navy in both themes', () => {
-    expect(rule('.on-navy')).toMatch(/color-scheme:\s*dark;/)
+    expect(rule('.on-navy,\n  .on-cobalt')).toMatch(/color-scheme:\s*dark;/)
   })
 })
 
