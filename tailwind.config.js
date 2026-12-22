@@ -69,9 +69,18 @@ export default {
           '0%': { opacity: '0', transform: 'translateY(8px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
+        // Clean Sheet's score: a glove for a mistake found, a ball for a miss.
+        'glove-in': { from: { transform: 'scale(0.2)' } },
+        'ball-in': {
+          '0%': { transform: 'translateY(-90px)' },
+          '55%, 100%': { transform: 'none' },
+          '72%': { transform: 'translateY(-12px)' },
+        },
       },
       animation: {
         'fade-up': 'fade-up 0.35s ease-out both',
+        'glove-in': 'glove-in 0.45s cubic-bezier(0.3, 1.7, 0.5, 1)',
+        'ball-in': 'ball-in 0.6s ease-out',
       },
     },
   },

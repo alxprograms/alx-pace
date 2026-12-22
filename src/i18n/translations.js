@@ -9,6 +9,7 @@
  * curriculum CSV — those are the official ALX course names learners must
  * match on the learning platform.
  */
+import { cleanSheetStrings } from './cleanSheetStrings'
 
 /*
   Arabic count helper: 1 → singular word, 2 → dual word, 3-10 → "N plural",
@@ -366,7 +367,7 @@ export const translations = {
     // The target already ends in "mode": this read "Switch to Dark mode mode".
     switchTheme: (target) => `Switch to ${target}`,
     languageAria: 'Language',
-    resetConfirm: "Reset your program, name, start date and all checked lessons? This can't be undone.",
+    resetConfirm: "Reset your program, name, start date, all checked lessons and your Clean Sheet record? This can't be undone.",
     resetYes: 'Yes, reset',
     resetButton: 'Reset Profile Data',
     footerNote: (program) =>
@@ -487,22 +488,7 @@ export const translations = {
       'Small Steps, Big Ideas',
       'Earned, Not Given',
     ],
-    quotes: [
-      'Discipline is choosing the rep you don’t feel like doing.',
-      'Small consistent steps beat rare heroic sprints.',
-      'Show up today. Momentum handles tomorrow.',
-      'Hard things shrink when you start them.',
-      'You don’t need motivation to open one lesson.',
-      'Future you is built one checkbox at a time.',
-      'Progress loves a schedule.',
-      'Done today beats perfect someday.',
-      'Every expert was once on Week 1.',
-      'Consistency is a superpower anyone can have.',
-      'Grit means returning after an off day.',
-      'One lesson closer is still closer.',
-      'The streak you keep is the skill you keep.',
-      'Your pace, your path — just keep moving.',
-    ],
+    cleanSheet: cleanSheetStrings.en,
   },
 
   fr: {
@@ -699,7 +685,7 @@ export const translations = {
     switchTheme: (target) => `Passer en ${target}`,
     languageAria: 'Langue',
     resetConfirm:
-      'Réinitialiser le programme, le nom, la date de début et toutes les leçons cochées ? Action irréversible.',
+      'Réinitialiser le programme, le nom, la date de début, toutes les leçons cochées et ton bilan Clean Sheet ? Action irréversible.',
     resetYes: 'Oui, réinitialiser',
     resetButton: 'Réinitialiser mes données',
     footerNote: (program) =>
@@ -798,22 +784,7 @@ export const translations = {
       'Petits pas, grandes idées',
       'Ça se mérite',
     ],
-    quotes: [
-      'La discipline, c’est faire la répétition dont on n’a pas envie.',
-      'De petits pas réguliers valent mieux que de rares sprints héroïques.',
-      'Sois présent aujourd’hui. L’élan s’occupe de demain.',
-      'Les choses difficiles rétrécissent dès qu’on les commence.',
-      'Pas besoin de motivation pour ouvrir une leçon.',
-      'Ton futur toi se construit case par case.',
-      'Le progrès aime les rendez-vous réguliers.',
-      'Fait aujourd’hui vaut mieux que parfait un jour.',
-      'Chaque expert a connu sa Semaine 1.',
-      'La régularité est un superpouvoir à la portée de tous.',
-      'Le cran, c’est revenir après un jour sans.',
-      'Une leçon de plus, c’est toujours ça de pris.',
-      'La série que tu tiens, c’est la compétence que tu gardes.',
-      'Ton rythme, ta route — continue d’avancer.',
-    ],
+    cleanSheet: cleanSheetStrings.fr,
   },
 
   ar: {
@@ -1024,7 +995,7 @@ export const translations = {
     darkMode: 'الوضع الداكن',
     switchTheme: (target) => `التبديل إلى ${target}`,
     languageAria: 'اللغة',
-    resetConfirm: 'إعادة تعيين البرنامج والاسم وتاريخ البداية وكل الدروس المكتملة؟ لا يمكن التراجع.',
+    resetConfirm: 'إعادة تعيين البرنامج والاسم وتاريخ البداية وكل الدروس المكتملة وسجلّك في Clean Sheet؟ لا يمكن التراجع.',
     resetYes: 'نعم، أعد التعيين',
     resetButton: 'إعادة تعيين بياناتي',
     footerNote: (program) =>
@@ -1122,22 +1093,7 @@ export const translations = {
       'خطوات صغيرة، أفكار كبيرة',
       'يُكتسب ولا يُوهب',
     ],
-    quotes: [
-      'الانضباط هو أداء التمرين الذي لا تشتهي أداءه.',
-      'خطوات صغيرة منتظمة خير من اندفاعات بطولية نادرة.',
-      'كن حاضرًا اليوم، والزخم يتكفّل بالغد.',
-      'الأشياء الصعبة تصغر بمجرد أن تبدأها.',
-      'لا تحتاج إلى حماس كي تفتح درسًا واحدًا.',
-      'نسختك المستقبلية تُبنى خانةً بخانة.',
-      'التقدّم يحب المواعيد المنتظمة.',
-      'منجزٌ اليوم خير من مثاليّ يومًا ما.',
-      'كل خبير مرّ يومًا بالأسبوع الأول.',
-      'الاستمرارية قوة خارقة في متناول الجميع.',
-      'العزيمة أن تعود بعد يوم فاتر.',
-      'درسٌ أقرب يبقى أقرب.',
-      'السلسلة التي تحافظ عليها هي المهارة التي تحتفظ بها.',
-      'وتيرتك، طريقك — فقط واصل التقدّم.',
-    ],
+    cleanSheet: cleanSheetStrings.ar,
   },
 }
 

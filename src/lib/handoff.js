@@ -31,9 +31,9 @@
  *                    from the counts, understating exactly the number this
  *                    move is meant to let us watch.
  *
- *   alx-tick-dates   newer than the old address, so nobody arriving from it
- *                    has any. If the app ever moves again, carry it: it
- *                    cannot be rebuilt.
+ *   alx-tick-dates   both newer than the old address, so nobody arriving from
+ *   alx-clean-sheet  it has either. If the app ever moves again, carry both:
+ *                    neither can be rebuilt.
  *
  * THE CODEC IS MIRRORED IN bridge/index.html
  * The bridge page cannot import from here — it is a single dependency-free

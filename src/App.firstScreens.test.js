@@ -8,7 +8,6 @@ import { LanguageProvider } from './i18n/LanguageContext'
 import { translations } from './i18n/translations'
 import { formatHumanDate } from './lib/formatDate'
 import { plannedEndDate, toISODateString } from './lib/pacing'
-import { quoteForDate } from './lib/quotes'
 import { SCHEDULES } from './lib/schedule'
 
 /*
@@ -23,9 +22,9 @@ import { SCHEDULES } from './lib/schedule'
   twice.
 
   Also the details found on those screens in French and Arabic, which every
-  later screen shares: the greeting's rocket, the track chip, the progress
-  bar's direction and the daily quote. (French plurals and Arabic digits are
-  pinned in translations.test.js.)
+  later screen shares: the greeting's rocket, the track chip and the progress
+  bar's direction. (French plurals and Arabic digits are pinned in
+  translations.test.js.)
 
   Asserted through what a learner reads and can operate (text, headings,
   buttons, aria-expanded), as App.order.test.js does. jsdom cannot lay out a
@@ -283,20 +282,5 @@ describe('the progress card’s bar', () => {
     const fill = container.querySelector('[role="progressbar"] > div')
     expect(fill.classList).toContain('bg-gradient-to-r')
     expect(fill.classList).toContain('rtl:bg-gradient-to-l')
-  })
-})
-
-describe('the daily quote', () => {
-  it.each(langs)('is set upright, not in a slant faked from the upright face (%s)', (lang) => {
-    // No italic face is loaded, so "italic" made browsers slant the regular
-    // letters, which distorts Arabic script in particular.
-    render({ program: 'da', startDate: iso(-24), 'alx-lang': lang })
-    const quote = [...container.querySelectorAll('span')].find(
-      (el) => el.textContent === quoteForDate(new Date(), lang),
-    )
-    expect(quote).toBeTruthy()
-    for (let el = quote; el !== container; el = el.parentElement) {
-      expect(el.classList).not.toContain('italic')
-    }
   })
 })

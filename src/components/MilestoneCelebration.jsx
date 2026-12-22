@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { MessagesSquare, Share2, X } from 'lucide-react'
 
+import { useDialog } from '../hooks/useDialog'
 import { useLang } from '../i18n/LanguageContext'
 import { buildPostText, postParts } from '../lib/milestones'
 import { shareToCommunity, shareToLinkedIn } from '../lib/share'
@@ -37,55 +38,8 @@ export function MilestoneCelebration({ milestone, onDismiss }) {
   const post = buildPostText(milestone, strings)
   const { runs, url, hashtag } = postParts(milestone, strings)
 
-  /*
-    Focus starts on the primary action, and on closing goes back to whatever
-    had it before: the roadmap's Share button, or the lesson whose tick
-    finished the module. Closing used to drop it on the page body, which sends
-    a keyboard or screen-reader user back to the top of the page.
-
-    While it is open the page behind is inert, so neither Tab nor a screen
-    reader's reading cursor can wander into what it covers: the third Tab used
-    to leave the dialogue for the page underneath.
-
-    Once per dialogue, on mount: this effect used to re-run whenever
-    onDismiss changed (a tick in another tab does that), and each re-run
-    pulled focus back to the share button mid-dialogue.
-  */
-  useEffect(() => {
-    // Never the dialogue's own share button: StrictMode runs this twice in
-    // development, and when nothing had focus before, the second run finds
-    // that button focused.
-    const previous = document.activeElement
-    const opener = overlay.current.contains(previous) ? null : previous
-    shareButton.current?.focus()
-    const behind = [...overlay.current.parentElement.children].filter(
-      (el) => el !== overlay.current && !el.hasAttribute('inert'),
-    )
-    for (const el of behind) el.setAttribute('inert', '')
-    return () => {
-      // Lifted first: an inert element cannot take focus back.
-      for (const el of behind) el.removeAttribute('inert')
-      if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
-        opener.focus()
-      }
-    }
-  }, [])
-
-  /*
-    Escape closes it. Without that this is a box that traps someone who
-    reached it by keyboard — the dialogue covers the page and the only way out
-    would be a mouse. Tab and Shift+Tab wrap around its own controls: with the
-    page inert, the browser would otherwise carry focus past the last one,
-    out to its own toolbar.
-  */
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'Escape') onDismiss()
-      else if (e.key === 'Tab') wrapTab(e, dialog.current)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onDismiss])
+  // Focus starts on the primary action.
+  useDialog({ overlay, box: dialog, start: shareButton, onDismiss })
 
   const share = async () => {
     // The copy STARTS before the open, and the open does not wait for it.
@@ -267,25 +221,4 @@ export function MilestoneCelebration({ milestone, onDismiss }) {
       </div>
     </div>
   )
-}
-
-// What Tab can reach inside the dialogue. Only buttons today; the rest is
-// here so a link or a field added later is not skipped by the wrap.
-const TABBABLE = 'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
-
-/** Keeps Tab and Shift+Tab inside `box`, wrapping from one end to the other. */
-function wrapTab(e, box) {
-  const stops = box ? [...box.querySelectorAll(TABBABLE)] : []
-  if (stops.length === 0) return
-  const first = stops[0]
-  const last = stops[stops.length - 1]
-  const at = document.activeElement
-  const outside = !box.contains(at)
-  if (e.shiftKey && (at === first || outside)) {
-    e.preventDefault()
-    last.focus()
-  } else if (!e.shiftKey && (at === last || outside)) {
-    e.preventDefault()
-    first.focus()
-  }
 }
