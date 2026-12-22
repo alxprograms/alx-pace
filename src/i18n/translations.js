@@ -10,6 +10,8 @@
  * match on the learning platform.
  */
 import { cleanSheetStrings } from './cleanSheetStrings'
+import { gameStrings } from './gameStrings'
+import { selectXiStrings } from './selectXiStrings'
 
 /*
   Arabic count helper: 1 → singular word, 2 → dual word, 3-10 → "N plural",
@@ -367,7 +369,7 @@ export const translations = {
     // The target already ends in "mode": this read "Switch to Dark mode mode".
     switchTheme: (target) => `Switch to ${target}`,
     languageAria: 'Language',
-    resetConfirm: "Reset your program, name, start date, all checked lessons and your Clean Sheet record? This can't be undone.",
+    resetConfirm: "Reset your program, name, start date, all checked lessons and your game records? This can't be undone.",
     resetYes: 'Yes, reset',
     resetButton: 'Reset Profile Data',
     footerNote: (program) =>
@@ -488,7 +490,9 @@ export const translations = {
       'Small Steps, Big Ideas',
       'Earned, Not Given',
     ],
+    games: gameStrings.en,
     cleanSheet: cleanSheetStrings.en,
+    selectXi: selectXiStrings.en,
   },
 
   fr: {
@@ -685,7 +689,7 @@ export const translations = {
     switchTheme: (target) => `Passer en ${target}`,
     languageAria: 'Langue',
     resetConfirm:
-      'Réinitialiser le programme, le nom, la date de début, toutes les leçons cochées et ton bilan Clean Sheet ? Action irréversible.',
+      'Réinitialiser le programme, le nom, la date de début, toutes les leçons cochées et tes bilans de jeu ? Action irréversible.',
     resetYes: 'Oui, réinitialiser',
     resetButton: 'Réinitialiser mes données',
     footerNote: (program) =>
@@ -784,7 +788,9 @@ export const translations = {
       'Petits pas, grandes idées',
       'Ça se mérite',
     ],
+    games: gameStrings.fr,
     cleanSheet: cleanSheetStrings.fr,
+    selectXi: selectXiStrings.fr,
   },
 
   ar: {
@@ -995,7 +1001,7 @@ export const translations = {
     darkMode: 'الوضع الداكن',
     switchTheme: (target) => `التبديل إلى ${target}`,
     languageAria: 'اللغة',
-    resetConfirm: 'إعادة تعيين البرنامج والاسم وتاريخ البداية وكل الدروس المكتملة وسجلّك في Clean Sheet؟ لا يمكن التراجع.',
+    resetConfirm: 'إعادة تعيين البرنامج والاسم وتاريخ البداية وكل الدروس المكتملة وسجلّك في الألعاب؟ لا يمكن التراجع.',
     resetYes: 'نعم، أعد التعيين',
     resetButton: 'إعادة تعيين بياناتي',
     footerNote: (program) =>
@@ -1093,7 +1099,9 @@ export const translations = {
       'خطوات صغيرة، أفكار كبيرة',
       'يُكتسب ولا يُوهب',
     ],
+    games: gameStrings.ar,
     cleanSheet: cleanSheetStrings.ar,
+    selectXi: selectXiStrings.ar,
   },
 }
 

@@ -90,10 +90,10 @@ afterEach(() => {
 describe('the way in', () => {
   it.each(langs)('sits in the status card, where the quote of the day was (%s)', (lang) => {
     render(LEARNER, lang)
-    const t = translations[lang].cleanSheet
+    const { cleanSheet: t } = translations[lang]
     const card = container.querySelector(`[aria-label="${translations[lang].pacingStatusAria}"]`)
     expect(card.contains(row())).toBe(true)
-    expect(row().textContent).toBe(`Clean Sheet${t.invite}${t.play}`)
+    expect(row().textContent).toBe(`Clean Sheet${t.invite}`)
     expect(game()).toBeFalsy()
   })
 
@@ -101,9 +101,9 @@ describe('the way in', () => {
     const { hits, misses } = answers(1)
     const on = (cells, hit) => cells.map((at) => [...at, hit])
     for (const [flags, text] of [
-      [on(hits.slice(0, 1), 1), 'Clean Sheet1 of 3 found so farContinue'],
-      [on(hits, 1), 'Clean SheetYou kept a clean sheet todayView'],
-      [[...on(hits.slice(0, 2), 1), ...on(misses, 0)], 'Clean Sheet2 of 3 found todayView'],
+      [on(hits.slice(0, 1), 1), 'Clean Sheet1 of 3 so far'],
+      [on(hits, 1), 'Clean SheetA clean sheet!'],
+      [[...on(hits.slice(0, 2), 1), ...on(misses, 0)], 'Clean Sheet2 of 3 found'],
     ]) {
       localStorage.clear()
       act(() => root.unmount())
@@ -115,7 +115,7 @@ describe('the way in', () => {
 
   it('offers a new sheet the next day, whatever happened to the last one', () => {
     render({ ...LEARNER, 'alx-clean-sheet': { 1: [[0, 0, 0]] } })
-    expect(row().textContent).toContain('0 of 3 found so far')
+    expect(row().textContent).toContain('0 of 3 so far')
     vi.setSystemTime(new Date(2026, 11, 23, 0, 1))
     act(() => vi.advanceTimersByTime(60_000))
     expect(row().textContent).toContain(translations.en.cleanSheet.invite)
@@ -402,7 +402,7 @@ describe('Reset', () => {
       'alx-clean-sheet': { 1: hits.map((at) => [...at, 1]) },
     })
     click(button(translations.en.resetButton))
-    expect(container.textContent).toContain('your Clean Sheet record')
+    expect(container.textContent).toContain('your game records')
     click(button(translations.en.resetYes))
     expect(saved()).toEqual({})
     expect(saved('alx-tick-dates')).toEqual({})

@@ -96,3 +96,12 @@ export function trackPacingDaily(paceStatus, program = 'da') {
 export function trackCleanSheet(found) {
   send(`clean-sheet-found-${found}`, { everyHit: true })
 }
+
+/**
+ * One finished daily Select XI, named by how many of the eleven are in the team
+ * (`select-xi-7-of-11`; the goalkeeper makes one). Sent as the match ends, so
+ * once for each team, as a Clean Sheet is.
+ */
+export function trackSelectXi(called) {
+  send(`select-xi-${called}-of-11`, { everyHit: true })
+}

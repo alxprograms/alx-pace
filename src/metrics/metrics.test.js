@@ -5,6 +5,7 @@ import {
   collectDue,
   dayRange,
   digestDue,
+  gameSince,
   hitsToDays,
   isDay,
   lastCompleteDay,
@@ -16,7 +17,6 @@ import {
   readDay,
   readFile,
   series,
-  sheetsSince,
   summarize,
   thursdayBefore,
   todayWAT,
@@ -264,8 +264,27 @@ describe('a stretch of days', () => {
     expect(s.sheets).toEqual({ finished: 8, solved: 5, mistakes: 17 })
     expect(before.sheets).toEqual({ finished: 0, solved: 0, mistakes: 0 })
     expect({ ...s, sheets: null }).toEqual({ ...before, sheets: null })
-    expect(sheetsSince(played)).toBe('2026-10-06')
-    expect(sheetsSince(days)).toBeNull()
+    expect(gameSince(played, 'sheets')).toBe('2026-10-06')
+    expect(gameSince(days, 'sheets')).toBeNull()
+  })
+
+  it('counts finished Select XI teams on their own too, without their goalkeepers', () => {
+    const played = {
+      ...days,
+      '2026-10-06': { ...days['2026-10-06'], 'select-xi-11-of-11': 3, 'select-xi-1-of-11': 1 },
+      '2026-10-07': { 'select-xi-11-of-11': 1, 'select-xi-10-of-11': 1, 'select-xi-5-of-11': 2, 'clean-sheet-found-3': 1 },
+    }
+    const before = summarize(series(days, '2026-10-05', '2026-10-08'))
+    const s = summarize(series(played, '2026-10-05', '2026-10-08'))
+    // Four full XIs of ten players called up, one with none, one with nine and two with four.
+    expect(s.teams).toEqual({ finished: 8, full: 4, called: 57 })
+    expect(s.sheets.finished).toBe(1)
+    expect(before.teams).toEqual({ finished: 0, full: 0, called: 0 })
+    expect({ ...s, sheets: null, teams: null }).toEqual({ ...before, sheets: null, teams: null })
+    expect(gameSince(played, 'teams')).toBe('2026-10-06')
+    expect(gameSince(played, 'sheets')).toBe('2026-10-07')
+    // Nothing else is taken for one: it stays among the visits, where it would be seen.
+    expect(readDay({ 'select-xi-12-of-11': 1, 'select-xi-0-of-11': 1, 'select-xi': 1 })).toMatchObject({ visits: 3, teams: { finished: 0 } })
   })
 
   it('counts learner-days over every day in it, empty days too', () => {
@@ -431,11 +450,11 @@ describe('the Friday digest', () => {
     expect(JSON.stringify(msg)).toContain('counted from 2 Oct 2026 to Tuesday 13 Oct')
   })
 
-  it('leaves finished Clean Sheets out of its visits, and says so', () => {
-    const played = { ...days, '2026-10-12': { ...days['2026-10-12'], 'clean-sheet-found-3': 7 } }
+  it('leaves the daily games finished out of its visits, and says so', () => {
+    const played = { ...days, '2026-10-12': { ...days['2026-10-12'], 'clean-sheet-found-3': 7, 'select-xi-11-of-11': 4 } }
     const d = weeklyDigest(played, '2026-10-16')
     expect(d).toEqual(weeklyDigest(days, '2026-10-16'))
-    expect(digestMessage(d).blocks.at(-1).elements[0].text).toMatch(/^Visits are every page view and event GoatCounter recorded, except finished Clean Sheets, counted from /)
+    expect(digestMessage(d).blocks.at(-1).elements[0].text).toMatch(/^Visits are every page view and event GoatCounter recorded, except finished daily games \(Clean Sheet and Select XI\), counted from /)
   })
 
   it('says where the total stops, not "so far", when collecting stopped before the week ended', () => {

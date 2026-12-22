@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
-import { pacingEvents, trackAppOpen, trackCleanSheet, trackPacingDaily } from './analytics'
+import { pacingEvents, trackAppOpen, trackCleanSheet, trackPacingDaily, trackSelectXi } from './analytics'
 
 /*
   The daily pacing snapshot. Program, week and pace used to be separate
@@ -69,13 +69,17 @@ describe('what the first open of a day sends', () => {
   })
 })
 
-describe('a finished Clean Sheet', () => {
-  it('is one event, counted every time, that says how many mistakes were found', () => {
+describe('a finished daily game', () => {
+  it('is one event, counted every time, that says how it went', () => {
     trackCleanSheet(3)
     trackCleanSheet(0)
+    trackSelectXi(11)
+    trackSelectXi(1)
     expect(hits.map((u) => [u.searchParams.get('p'), u.searchParams.get('e'), u.searchParams.get('ns')])).toEqual([
       ['clean-sheet-found-3', 'true', 'true'],
       ['clean-sheet-found-0', 'true', 'true'],
+      ['select-xi-11-of-11', 'true', 'true'],
+      ['select-xi-1-of-11', 'true', 'true'],
     ])
   })
 
@@ -83,6 +87,7 @@ describe('a finished Clean Sheet', () => {
     Object.defineProperty(window.navigator, signal, { value: on, configurable: true })
     try {
       trackCleanSheet(3)
+      trackSelectXi(11)
       expect(hits).toHaveLength(0)
     } finally {
       delete window.navigator[signal]

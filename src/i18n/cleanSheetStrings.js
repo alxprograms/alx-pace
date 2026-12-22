@@ -1,6 +1,6 @@
 /**
- * Everything Clean Sheet says, in English, French and Arabic. translations.js
- * serves it as `t.cleanSheet`.
+ * What only Clean Sheet says, in English, French and Arabic. translations.js
+ * serves it as `t.cleanSheet`, and what it shares with Select XI as `t.games`.
  *
  * The tables are English in every language, headers included, and
  * src/lib/cleanSheetTables.js says why. So a French or Arabic sentence about a
@@ -56,20 +56,14 @@ const AR = {
 export const cleanSheetStrings = {
   en: {
     // The status card's row
-    invite: 'Spot today’s 3 mistakes',
-    soFar: (found) => `${found} of 3 found so far`,
-    doneClean: 'You kept a clean sheet today',
-    done: (found) => `${found} of 3 found today`,
-    play: 'Play',
-    resume: 'Continue',
-    view: 'View',
+    invite: 'Spot 3 mistakes',
+    soFar: (found) => `${found} of 3 so far`,
+    doneClean: 'A clean sheet!',
+    done: (found) => `${found} of 3 found`,
 
     // The game
     intro: 'Find 3 mistakes before you miss 3 times.',
     sheet: (n) => `Sheet ${n}`,
-    levels: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
-    practice: 'Practice',
-    close: 'Close',
     found: (n) => `${n} found`,
     missed: (n) => count(n, 'miss', 'misses'),
     prompt: 'Tap a cell that looks wrong, then flag it.',
@@ -85,10 +79,6 @@ export const cleanSheetStrings = {
     endClean: 'You kept a clean sheet!',
     endAll: (missed) => `All three found, with ${missed === 1 ? 'one miss' : 'two misses'}`,
     endOver: (found) => `It’s over: you found ${found} of 3`,
-    whatsApp: 'Share on WhatsApp',
-    copy: 'Copy result',
-    copied: 'Copied',
-    copyByHand: 'Selected, now copy it',
     shareClean: 'Kept a clean sheet!',
     shareScore: (found, missed) => `${found} of 3 found, ${count(missed, 'miss', 'misses')}`,
     tomorrow: 'Everyone gets this same sheet today. The next one comes at midnight.',
@@ -100,8 +90,6 @@ export const cleanSheetStrings = {
     wasMissed: 'missed',
     practiceTitle: 'Practice tables',
     practiceNote: 'A fresh one every time. They don’t change your record.',
-    recordTitle: 'Your record',
-    recordNote: 'Miss a day and you lose nothing.',
     record: { played: 'Sheets played', clean: 'Clean sheets', found: 'Mistakes caught' },
     foot: 'The daily sheet is easiest on Monday and hardest on Sunday. The names and numbers in the tables are made up.',
 
@@ -235,19 +223,13 @@ export const cleanSheetStrings = {
   },
 
   fr: {
-    invite: 'Trouve les 3 erreurs du jour',
-    soFar: (found) => `${frCount(found, 'trouvée', 'trouvées')} sur 3 pour l’instant`,
-    doneClean: 'Cage inviolée aujourd’hui\u202f!',
-    done: (found) => `${frCount(found, 'trouvée', 'trouvées')} sur 3 aujourd’hui`,
-    play: 'Jouer',
-    resume: 'Continuer',
-    view: 'Voir',
+    invite: 'Trouve 3 erreurs',
+    soFar: (found) => `${found} sur 3, en cours`,
+    doneClean: 'Cage inviolée\u202f!',
+    done: (found) => `${found} sur 3 ${found > 1 ? 'trouvées' : 'trouvée'}`,
 
     intro: 'Trouve les 3 erreurs avant de te tromper 3 fois.',
     sheet: (n) => `Feuille ${n}`,
-    levels: { easy: 'Facile', medium: 'Moyen', hard: 'Difficile' },
-    practice: 'Entraînement',
-    close: 'Fermer',
     found: (n) => frCount(n, 'trouvée', 'trouvées'),
     missed: (n) => frCount(n, 'raté', 'ratés'),
     prompt: 'Touche une cellule qui te semble fausse, puis signale-la.',
@@ -263,10 +245,6 @@ export const cleanSheetStrings = {
     endClean: 'Tu as gardé ta cage inviolée\u202f!',
     endAll: (missed) => `Les trois trouvées, avec ${missed === 1 ? 'un raté' : 'deux ratés'}`,
     endOver: (found) => `C’est fini\u00a0: ${frCount(found, 'trouvée', 'trouvées')} sur 3`,
-    whatsApp: 'Partager sur WhatsApp',
-    copy: 'Copier le résultat',
-    copied: 'Copié',
-    copyByHand: 'Sélectionné, copie-le',
     shareClean: 'Cage inviolée\u202f!',
     shareScore: (found, missed) =>
       `${frCount(found, 'trouvée', 'trouvées')} sur 3, ${frCount(missed, 'raté', 'ratés')}`,
@@ -279,8 +257,6 @@ export const cleanSheetStrings = {
     wasMissed: 'manquée',
     practiceTitle: 'Tableaux d’entraînement',
     practiceNote: 'Un nouveau à chaque fois. Ils ne changent pas ton bilan.',
-    recordTitle: 'Ton bilan',
-    recordNote: 'Si tu sautes un jour, tu ne perds rien.',
     record: { played: 'Feuilles jouées', clean: 'Cages inviolées', found: 'Erreurs trouvées' },
     foot: 'La feuille du jour est la plus facile le lundi et la plus difficile le dimanche. Les noms et les chiffres des tableaux sont inventés. Les formules sont en anglais\u00a0: SOMME y devient SUM.',
 
@@ -430,19 +406,13 @@ export const cleanSheetStrings = {
   },
 
   ar: {
-    invite: 'اكتشف أخطاء اليوم الثلاثة',
-    soFar: (found) => `وجدت ${found} من 3 حتى الآن`,
-    doneClean: 'حافظت على نظافة شباكك اليوم',
-    done: (found) => `وجدت ${found} من 3 اليوم`,
-    play: 'العب',
-    resume: 'تابع',
-    view: 'عرض',
+    invite: 'اكتشف 3 أخطاء',
+    soFar: (found) => `${found} من 3 حتى الآن`,
+    doneClean: 'شباك نظيفة!',
+    done: (found) => `وجدت ${found} من 3`,
 
     intro: 'اعثر على الأخطاء الثلاثة قبل أن تخطئ 3 مرات.',
     sheet: (n) => `الورقة ${n}`,
-    levels: { easy: 'سهل', medium: 'متوسط', hard: 'صعب' },
-    practice: 'تمرين',
-    close: 'إغلاق',
     found: (n) => `وجدت: ${n}`,
     missed: (n) => `أخطأت: ${n}`,
     prompt: 'اضغط على خلية تبدو خاطئة، ثم علّمها.',
@@ -458,10 +428,6 @@ export const cleanSheetStrings = {
     endClean: 'حافظت على نظافة شباكك!',
     endAll: (missed) => `وجدت الأخطاء الثلاثة، مع ${arMisses(missed)}`,
     endOver: (found) => `انتهت اللعبة: وجدت ${found} من 3`,
-    whatsApp: 'المشاركة على واتساب',
-    copy: 'نسخ النتيجة',
-    copied: 'تم النسخ',
-    copyByHand: 'حُدّد النص، انسخه الآن',
     shareClean: 'حافظت على نظافة شباكي!',
     shareScore: (found, missed) => `وجدت ${found} من 3، مع ${arMisses(missed)}`,
     tomorrow: 'الجميع يحصل على الورقة نفسها اليوم. تصدر ورقة جديدة عند منتصف الليل.',
@@ -473,8 +439,6 @@ export const cleanSheetStrings = {
     wasMissed: 'فاتك',
     practiceTitle: 'جداول للتمرين',
     practiceNote: 'جدول جديد في كل مرة، ولا يغيّر سجلّك.',
-    recordTitle: 'سجلّك',
-    recordNote: 'إن فاتك يوم فلن تخسر شيئًا.',
     record: { played: 'أوراق لعبتها', clean: 'شباك نظيفة', found: 'أخطاء اكتشفتها' },
     foot: 'أسهل الأوراق يوم الاثنين وأصعبها يوم الأحد. الأسماء والأرقام في الجداول من الخيال.',
 

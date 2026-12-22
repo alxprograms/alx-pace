@@ -101,7 +101,7 @@ export function digestMessage(d) {
         elements: [
           {
             type: 'mrkdwn',
-            text: `Visits are every page view and event GoatCounter recorded, except finished Clean Sheets, counted from ${since} to ${fmtDay(d.through, { weekday: 'long', day: 'numeric', month: 'short' })}; a learner-day is one learner on one day they opened Pace. The dashboard explains these and unique learners. Learners who opt out of tracking are not counted.`,
+            text: `Visits are every page view and event GoatCounter recorded, except finished daily games (Clean Sheet and Select XI), counted from ${since} to ${fmtDay(d.through, { weekday: 'long', day: 'numeric', month: 'short' })}; a learner-day is one learner on one day they opened Pace. The dashboard explains these and unique learners. Learners who opt out of tracking are not counted.`,
           },
         ],
       },

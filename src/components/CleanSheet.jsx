@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { X } from 'lucide-react'
 
 import { Ball, Glove, Grip, Keeper } from './CleanSheetArt'
+import { BAND, Head, PRIMARY, PlayOn, Practice, Record, Share } from './GameParts'
 import { useDialog } from '../hooks/useDialog'
+import { useStillPage } from '../hooks/useStillPage'
 import { useLang } from '../i18n/LanguageContext'
 import {
   TO_FIND,
@@ -15,13 +16,6 @@ import {
   sheetNumber,
 } from '../lib/cleanSheet'
 import { LEVELS, address, practiceSheet } from '../lib/cleanSheetTables'
-import { copyToClipboard } from '../lib/share'
-
-const BAND = 'mx-auto w-full max-w-lg px-4 sm:px-5'
-const PRIMARY =
-  'inline-flex min-h-[48px] items-center justify-center rounded-xl bg-violet px-5 text-center text-sm font-semibold text-white transition-colors hover:bg-violet-700'
-const SECONDARY =
-  'inline-flex min-h-[48px] items-center justify-center rounded-xl border-2 border-violet px-5 text-center text-sm font-semibold text-violet transition-colors hover:bg-violet/10'
 
 const same = (a, b) => Boolean(a && b) && a[0] === b[0] && a[1] === b[1]
 /** Which mistake a cell belongs to, or -1 where nothing is wrong. */
@@ -49,17 +43,7 @@ export default function CleanSheet({ today, sheets, onFlag, onClose }) {
   const card = useRef(null)
   const ending = useRef(null)
   useDialog({ overlay, box: overlay, start: title, onDismiss: onClose })
-
-  // The page behind keeps its place: a swipe past the end of a sheet shorter
-  // than the screen would otherwise scroll it.
-  useEffect(() => {
-    const { style } = document.documentElement
-    const before = style.overflow
-    style.overflow = 'hidden'
-    return () => {
-      style.overflow = before
-    }
-  }, [])
+  useStillPage()
 
   const [n, setN] = useState(() => sheetNumber(today))
   // A practice table being played: { seed, level, flags }. Null on a daily sheet.
@@ -147,7 +131,7 @@ export default function CleanSheet({ today, sheets, onFlag, onClose }) {
     : [0, 0]
 
   const meta = practice
-    ? [t.practice, t.levels[level]]
+    ? [app.games.practice, app.games.levels[level]]
     : [
         sheetDay(n).toLocaleDateString(app.locale, {
           weekday: 'long',
@@ -156,7 +140,7 @@ export default function CleanSheet({ today, sheets, onFlag, onClose }) {
           timeZone: 'UTC',
         }),
         t.sheet(n),
-        t.levels[sheet.level],
+        app.games.levels[sheet.level],
       ]
   const { name, note } = t.tables[sheet.theme]
 
@@ -171,39 +155,15 @@ export default function CleanSheet({ today, sheets, onFlag, onClose }) {
       <div className="pitch-sky relative isolate overflow-hidden pt-[calc(env(safe-area-inset-top)+0.75rem)]">
         <div className="pitch-crowd absolute inset-x-0 bottom-0 -z-10 h-[46%]" aria-hidden="true" />
         <div className={BAND}>
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2
-                id="clean-sheet-title"
-                ref={title}
-                tabIndex={-1}
-                className="text-3xl font-bold leading-tight tracking-tight outline-none"
-              >
-                Clean Sheet
-              </h2>
-              <p className="text-[13px] font-medium text-white/80 first-letter:uppercase">
-                {meta.join(' · ')}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t.close}
-              className="tap-target -me-2 -mt-1 flex flex-none items-center justify-center rounded-full text-white/80 transition-colors hover:text-white"
-            >
-              <X size={24} aria-hidden="true" />
-            </button>
-          </div>
-          <p className="mt-1 text-sm text-white/90">{t.intro}</p>
-          {(practice || n !== current) && (
-            <button
-              type="button"
-              onClick={() => show(null)}
-              className="-mb-1.5 min-h-[44px] text-sm font-semibold text-lime underline underline-offset-4"
-            >
-              {t.today}
-            </button>
-          )}
+          <Head
+            id="clean-sheet-title"
+            name="Clean Sheet"
+            titleRef={title}
+            meta={meta}
+            intro={t.intro}
+            onClose={onClose}
+            today={(practice || n !== current) && { label: t.today, onClick: () => show(null) }}
+          />
 
           <div className="pitch-goal -mx-3 mt-2.5 rounded-t-lg px-3 pb-3 pt-2 sm:mx-0 sm:px-6">
             <Keeper mood={mood} look={look} className="mx-auto -mb-2 block h-[84px] w-[172px] overflow-hidden" />
@@ -273,37 +233,14 @@ export default function CleanSheet({ today, sheets, onFlag, onClose }) {
       </div>
 
       <div className={`${BAND} space-y-8 pb-[calc(env(safe-area-inset-bottom)+2rem)] pt-8`}>
-        <section>
-          <h3 className="text-xl font-bold">{t.practiceTitle}</h3>
-          <p className="mt-0.5 text-sm text-white/80">{t.practiceNote}</p>
-          <div className="mt-3 grid grid-cols-3 gap-2.5">
-            {LEVELS.map((l) => (
-              <button
-                key={l}
-                type="button"
-                aria-pressed={level === l}
-                onClick={() => practise(l)}
-                className={`min-h-[48px] rounded-xl border-2 border-lime text-sm font-semibold transition-colors ${
-                  level === l ? 'bg-lime text-navy-950' : 'text-lime hover:bg-lime/10'
-                }`}
-              >
-                {t.levels[l]}
-              </button>
-            ))}
-          </div>
-        </section>
-        <section>
-          <h3 className="text-xl font-bold">{t.recordTitle}</h3>
-          <p className="mt-0.5 text-sm text-white/80">{t.recordNote}</p>
-          <dl className="mt-3 grid grid-cols-3 gap-2.5">
-            {Object.entries(recordOf(sheets)).map(([key, value]) => (
-              <div key={key} className="flex flex-col-reverse justify-end">
-                <dt className="text-[13px] leading-snug text-white/80">{t.record[key]}</dt>
-                <dd className="text-4xl font-bold leading-tight">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <Practice
+          title={t.practiceTitle}
+          note={t.practiceNote}
+          levels={LEVELS}
+          level={level}
+          onPractise={practise}
+        />
+        <Record totals={recordOf(sheets)} labels={t.record} />
         <p className="text-xs text-white/70">{t.foot}</p>
       </div>
     </div>
@@ -564,14 +501,7 @@ function Result({ headingRef, sheet, flags, score, n, isToday, onAnother, onToda
           {isToday && <p className="mt-3 text-sm text-ink-soft">{t.tomorrow}</p>}
         </>
       ) : (
-        <div className="mt-3 flex flex-wrap gap-2.5">
-          <button type="button" onClick={onAnother} className={`${PRIMARY} flex-1`}>
-            {t.another}
-          </button>
-          <button type="button" onClick={onToday} className={`${SECONDARY} flex-1`}>
-            {t.today}
-          </button>
-        </div>
+        <PlayOn another={t.another} today={t.today} onAnother={onAnother} onToday={onToday} />
       )}
       <ol className="mt-4 space-y-3.5">
         {sheet.mistakes.map((mistake, i) => {
@@ -593,42 +523,6 @@ function Result({ headingRef, sheet, flags, score, n, isToday, onAnother, onToda
           )
         })}
       </ol>
-    </>
-  )
-}
-
-/** The day's result as it will be sent, and two ways to send it. */
-function Share({ text }) {
-  const t = useLang().t.cleanSheet
-  const shown = useRef(null)
-  const [copied, setCopied] = useState(null)
-  const copy = async () => {
-    const done = await copyToClipboard(text)
-    if (!done) window.getSelection()?.selectAllChildren(shown.current)
-    setCopied(done)
-  }
-  return (
-    <>
-      {/* Each line takes its own direction, as it does in the chat it is sent to. */}
-      <p
-        ref={shown}
-        className="mt-2.5 select-all whitespace-pre-wrap break-words rounded-lg bg-navy-900 px-3.5 py-2.5 text-sm font-medium text-white [unicode-bidi:plaintext]"
-      >
-        {text}
-      </p>
-      <div className="mt-3 flex flex-wrap gap-2.5">
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(text)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`${PRIMARY} flex-1 whitespace-nowrap`}
-        >
-          {t.whatsApp}
-        </a>
-        <button type="button" onClick={() => void copy()} className={`${SECONDARY} flex-1 whitespace-nowrap`}>
-          <span role="status">{copied === null ? t.copy : copied ? t.copied : t.copyByHand}</span>
-        </button>
-      </div>
     </>
   )
 }

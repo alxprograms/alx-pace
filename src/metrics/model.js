@@ -14,7 +14,9 @@
  * Global Privacy Control is not counted. App opens (`/`, `open-*`) are
  * GoatCounter visits: opens by one browser within 8 hours count once.
  * `clean-sheet-found-3` is a daily puzzle finished, with how many of its
- * three mistakes were found: a number of its own, never part of the visits.
+ * three mistakes were found, and `select-xi-7-of-11` a daily SQL game finished,
+ * with how many of the eleven were in the team: numbers of their own, never
+ * part of the visits.
  *
  * THE STORED FILE (metrics.json on the `metrics` branch)
  *   { version: 1, site, updatedAt, firstDay, lastDay,
@@ -27,6 +29,8 @@ export const STATUSES = ['behind', 'on-track', 'ahead']
 
 /** A finished daily Clean Sheet, by how many of its three mistakes were found. */
 const SHEET = /^clean-sheet-found-([0-3])$/
+/** A finished daily Select XI, by how many were in the team: the goalkeeper, then up to ten called up. */
+const TEAM = /^select-xi-([1-9]|1[01])-of-11$/
 
 /* ---------- dates: 'YYYY-MM-DD' strings, computed in UTC ---------- */
 
@@ -206,12 +210,20 @@ export function readDay(counts = {}, program = 'da') {
   const weekStatus = {}
   const paths = {}
   const sheets = { finished: 0, solved: 0, mistakes: 0 }
+  const teams = { finished: 0, full: 0, called: 0 }
   for (const [key, n] of Object.entries(counts)) {
     const found = SHEET.exec(key)?.[1]
     if (found) {
       sheets.finished += n
       sheets.solved += found === '3' ? n : 0
       sheets.mistakes += Number(found) * n
+      continue
+    }
+    const inTeam = TEAM.exec(key)?.[1]
+    if (inTeam) {
+      teams.finished += n
+      teams.full += inTeam === '11' ? n : 0
+      teams.called += (Number(inTeam) - 1) * n
       continue
     }
     paths[key] = n
@@ -228,14 +240,18 @@ export function readDay(counts = {}, program = 'da') {
   return {
     active: Object.values(weeks).reduce((a, b) => a + b, 0),
     // GoatCounter's own count: every path's visits, events included, all but
-    // the finished Clean Sheets. The puzzle came five months into the count,
-    // and left in, it would read as more visits rather than as itself.
+    // the finished daily games. They came five months into the count, and left
+    // in, they would read as more visits rather than as themselves.
     visits: Object.values(paths).reduce((a, b) => a + b, 0),
     paths,
     // Daily Clean Sheets finished, how many of those had all three mistakes
     // found, and the mistakes found in all of them. Every program's, and
     // anyone's who opened a shared sheet.
     sheets,
+    // Daily Select XI teams finished, how many of those were a full XI, and the
+    // players called up in all of them, goalkeepers left out: the same three
+    // numbers as in a learner's own record.
+    teams,
     status,
     weeks,
     weekStatus,
@@ -289,6 +305,11 @@ export function summarize(rows) {
       finished: sum(rows, (r) => r.sheets.finished),
       solved: sum(rows, (r) => r.sheets.solved),
       mistakes: sum(rows, (r) => r.sheets.mistakes),
+    },
+    teams: {
+      finished: sum(rows, (r) => r.teams.finished),
+      full: sum(rows, (r) => r.teams.full),
+      called: sum(rows, (r) => r.teams.called),
     },
     learnerDays,
     peak: peak && peak.active > 0 ? { day: peak.day, active: peak.active } : null,
@@ -379,10 +400,10 @@ export function visitKinds(paths) {
   return kinds
 }
 
-/** The first day on record with a finished Clean Sheet, or null when none has been counted. */
-export const sheetsSince = (days) =>
+/** The first day on record with a finished `game` (`sheets` or `teams`), or null when none has been counted. */
+export const gameSince = (days, game) =>
   Object.keys(days)
-    .filter((day) => readDay(days[day]).sheets.finished > 0)
+    .filter((day) => readDay(days[day])[game].finished > 0)
     .sort()[0] ?? null
 
 /** The change from `before` to `after` as a fraction (0.12 = +12%); null with nothing before. */

@@ -11,8 +11,9 @@ import {
 } from './lib/milestones'
 import { computePaceStatus } from './lib/paceStatus'
 import { saveReminderState } from './lib/reminderStore'
-import { trackAppOpen, trackCleanSheet, trackPacingDaily } from './lib/analytics'
+import { trackAppOpen, trackCleanSheet, trackPacingDaily, trackSelectXi } from './lib/analytics'
 import { CLEAN_SHEET_HASH, flagsOf, scoreOf } from './lib/cleanSheet'
+import { SELECT_XI_HASH, callsOf, scoreOf as teamScoreOf } from './lib/selectXi'
 import { useLang } from './i18n/LanguageContext'
 import { useLearnerProfile } from './hooks/useLearnerProfile'
 import { useTheme } from './hooks/useTheme'
@@ -36,6 +37,8 @@ import StartDatePrompt from './components/StartDatePrompt'
 import Footer from './components/Footer'
 import CleanSheet from './components/CleanSheet'
 import CleanSheetRow from './components/CleanSheetRow'
+import SelectXi from './components/SelectXi'
+import SelectXiRow from './components/SelectXiRow'
 import { MilestoneCelebration } from './components/MilestoneCelebration'
 
 export default function App() {
@@ -56,6 +59,8 @@ export default function App() {
     setLessonsCompleted,
     cleanSheets,
     flagCleanSheet,
+    selectXis,
+    callUpSelectXi,
     resetProfile,
   } = useLearnerProfile()
 
@@ -341,14 +346,21 @@ export default function App() {
     dismissMilestone()
   }, [manualMilestone, milestone, dismissMilestone])
 
-  // The day's Clean Sheet, over the page. A celebration waits for it to close:
-  // a shared link can open it on arrival, with a milestone still to be shown.
+  // The day's games, over the page. A celebration waits for one to close: a
+  // shared link can open it on arrival, with a milestone still to be shown.
   const [cleanSheetOpen, openCleanSheet, closeCleanSheet] = useHashOpen(CLEAN_SHEET_HASH)
+  const [selectXiOpen, openSelectXi, closeSelectXi] = useHashOpen(SELECT_XI_HASH)
   const flagSheet = (n, flag) => {
     flagCleanSheet(n, flag)
     // Counted with the flag that ends it, never on seeing a finished one again.
     const { over, found } = scoreOf([...flagsOf(cleanSheets, n), flag])
     if (over) trackCleanSheet(found)
+  }
+  const callUp = (n, call) => {
+    callUpSelectXi(n, call)
+    // Counted with the call that ends it, as a Clean Sheet is with its flag.
+    const { over, called } = teamScoreOf([...callsOf(selectXis, n), call])
+    if (over) trackSelectXi(called)
   }
 
   // See takeStep. Declared after shownMilestone, which it reads: a milestone
@@ -464,9 +476,10 @@ export default function App() {
               <>
                 {/*
                   Where-you're-at: behind / on-track / ahead, a progress line,
-                  the day's Clean Sheet. Keyed by program and week, so the
-                  catch-up row it keeps for the rest of a visit starts over with
-                  a new week.
+                  the day's games. Keyed by program and week, so the catch-up
+                  row it keeps for the rest of a visit starts over with a new
+                  week. Select XI is SQL, which only Data Analytics teaches; its
+                  link opens it for anyone.
                 */}
                 <PaceStatusCard
                   key={`${program}:${pacing.currentWeek}`}
@@ -477,6 +490,9 @@ export default function App() {
                   aheadRoom={aheadRoom}
                 >
                   <CleanSheetRow today={today} sheets={cleanSheets} onOpen={openCleanSheet} />
+                  {program === 'da' && (
+                    <SelectXiRow today={today} teams={selectXis} onOpen={openSelectXi} />
+                  )}
                 </PaceStatusCard>
                 {/*
                   Past the first week with nothing in the program ticked, the
@@ -626,6 +642,8 @@ export default function App() {
           onFlag={flagSheet}
           onClose={closeCleanSheet}
         />
+      ) : selectXiOpen ? (
+        <SelectXi today={today} teams={selectXis} onCall={callUp} onClose={closeSelectXi} />
       ) : shownMilestone ? (
         <MilestoneCelebration
           key={shownMilestone.id}
