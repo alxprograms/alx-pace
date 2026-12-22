@@ -14,8 +14,8 @@
  * src/metrics/model.js), so the sample does too, and the dashboard is checked
  * against all three. A weekday rhythm, a cohort moving week by week through
  * Data Analytics, a pace mix, installed and browser opens, and from the day
- * counting them began, finished Clean Sheets. Never committed to the `metrics`
- * branch.
+ * counting each began, the daily games finished. Never committed to the
+ * `metrics` branch.
  */
 import { addDays, buildFile, dayRange, STATUSES, todayUTC } from '../../src/metrics/model.js'
 import { COLLECT_FROM } from '../../src/metrics/config.js'
@@ -24,10 +24,11 @@ import { dashboardPassword, newLock, storedText } from './io.mjs'
 const args = process.argv.slice(2)
 const to = args.includes('--today') ? args[args.indexOf('--today') + 1] : todayUTC()
 
-// When each set of events began, and the count of finished Clean Sheets.
+// When each set of events began, and the count of each daily game.
 const PROGRAM_FROM = '2026-10-04'
 const SINGLE_FROM = '2026-10-12'
 const SHEETS_FROM = '2026-12-23'
+const TEAMS_FROM = '2026-12-27'
 
 let seed = 42
 const rand = () => ((seed = (seed * 1664525 + 1013904223) % 2 ** 32) / 2 ** 32)
@@ -67,6 +68,13 @@ dayRange(COLLECT_FROM, to).forEach((day, i) => {
     counts['clean-sheet-found-3'] = solved
     counts['clean-sheet-found-2'] = Math.ceil((finished - solved) / 2)
     counts['clean-sheet-found-1'] = Math.floor((finished - solved) / 2)
+  }
+  if (day >= TEAMS_FROM) {
+    const finished = Math.round(active * (0.2 + rand() * 0.15))
+    const full = Math.round(finished * (0.5 + rand() * 0.2))
+    counts['select-xi-11-of-11'] = full
+    counts['select-xi-9-of-11'] = Math.ceil((finished - full) / 2)
+    counts['select-xi-5-of-11'] = Math.floor((finished - full) / 2)
   }
   days[day] = Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 0))
 })

@@ -11,25 +11,16 @@
  */
 import { APP_URL } from './appUrl'
 import { dailySheet } from './cleanSheetTables'
+import { dailyFrom } from './daily'
 
 /** Three mistakes to find, and three misses end it. */
 export const TO_FIND = 3
 
-const DAY_MS = 86_400_000
-/** Sheet 1's day. Every phone counts from it by its own calendar date. */
-const FIRST_DAY = Date.UTC(2026, 11, 22)
-
-/** The number of the sheet for a local date. Never below 1, whatever a phone's clock says. */
-export function sheetNumber(date) {
-  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
-  return Math.max(1, Math.round((day - FIRST_DAY) / DAY_MS) + 1)
-}
-
-/** The calendar day of sheet `n`, at midnight UTC: format it in that zone. */
-export const sheetDay = (n) => new Date(FIRST_DAY + (n - 1) * DAY_MS)
-
+const { number, day, weekday } = dailyFrom(Date.UTC(2026, 11, 22))
+export const sheetNumber = number
+export const sheetDay = day
 /** The table for sheet `n`: easiest on Monday, hardest on Sunday. */
-export const sheetFor = (n) => dailySheet(n, (sheetDay(n).getUTCDay() + 6) % 7)
+export const sheetFor = (n) => dailySheet(n, weekday(n))
 
 /** The flags saved for sheet `n`. Anything that is not one is dropped, never thrown on. */
 export function flagsOf(saved, n) {

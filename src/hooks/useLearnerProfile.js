@@ -5,6 +5,7 @@ import { PROGRAM_KEY, isProgramId } from '../lib/programs'
 import { toISODateString } from '../lib/pacing'
 import { addTickDates, removeTickDates } from '../lib/tickDates'
 import { flagsOf } from '../lib/cleanSheet'
+import { callsOf } from '../lib/selectXi'
 
 /**
  * Zero-login learner profile persisted entirely in localStorage.
@@ -19,6 +20,8 @@ import { flagsOf } from '../lib/cleanSheet'
  *                        the ticks that have one — see src/lib/tickDates.js)
  *   - alx-clean-sheet   (JSON object: the flags raised on each daily Clean
  *                        Sheet played — see src/lib/cleanSheet.js)
+ *   - alx-select-xi     (JSON object: the calls made for each daily Select XI
+ *                        team — see src/lib/selectXi.js)
  *
  * Lesson ids are namespaced by module code (da-…, cc-…, gd-…), so one
  * completedLessons array safely holds every program's progress: switching
@@ -39,6 +42,7 @@ const KEY_START = 'startDate'
 const KEY_COMPLETED = 'completedLessons'
 const KEY_TICK_DATES = 'alx-tick-dates'
 const KEY_CLEAN_SHEET = 'alx-clean-sheet'
+const KEY_SELECT_XI = 'alx-select-xi'
 
 export function useLearnerProfile() {
   const [storedProgram, setStoredProgram] = useLocalStorage(PROGRAM_KEY, '', { raw: true })
@@ -62,6 +66,7 @@ export function useLearnerProfile() {
   // The dates today's unticks took away, for a tick put straight back.
   const undone = useRef(null)
   const [cleanSheets, setCleanSheets] = useLocalStorage(KEY_CLEAN_SHEET, {})
+  const [selectXis, setSelectXis] = useLocalStorage(KEY_SELECT_XI, {})
 
   // Guardrail: coerce whatever is in storage into a clean, deduplicated array
   // of known ids, so the visible count can never disagree with the percent.
@@ -75,7 +80,7 @@ export function useLearnerProfile() {
   /*
     Whether "Reset" has anything to clear: a program, a name, a start date,
     ticks in ANY program (completedLessons above holds the active program's
-    only, and none at all before one is chosen), or a Clean Sheet played, which
+    only, and none at all before one is chosen), or a daily game played, which
     a friend's shared link offers before any of the others. The footer offers
     reset only then, so a first visit is not offered to reset nothing, and must
     offer it whenever any of this exists, or a learner could not clear their
@@ -84,7 +89,8 @@ export function useLearnerProfile() {
   const hasLearnerData =
     Boolean(program || learnerName || startDate) ||
     (Array.isArray(completedRaw) && completedRaw.length > 0) ||
-    Object.keys(cleanSheets ?? {}).length > 0
+    Object.keys(cleanSheets ?? {}).length > 0 ||
+    Object.keys(selectXis ?? {}).length > 0
 
   /*
     Ticks (`completed` true), unticks (false) or toggles (left out) `ids`, and
@@ -140,6 +146,12 @@ export function useLearnerProfile() {
     [setCleanSheets],
   )
 
+  // One more call for daily team `n`: [players picked, wrong ones], as bits.
+  const callUpSelectXi = useCallback(
+    (n, call) => setSelectXis((prev) => ({ ...prev, [n]: [...callsOf(prev, n), call] })),
+    [setSelectXis],
+  )
+
   const updateProgram = useCallback(
     (id) => {
       if (isProgramId(id)) setStoredProgram(id)
@@ -169,6 +181,7 @@ export function useLearnerProfile() {
     setTickDates({})
     undone.current = null
     setCleanSheets({})
+    setSelectXis({})
   }, [
     setStoredProgram,
     setLearnerName,
@@ -176,6 +189,7 @@ export function useLearnerProfile() {
     setCompletedRaw,
     setTickDates,
     setCleanSheets,
+    setSelectXis,
   ])
 
   return {
@@ -193,6 +207,8 @@ export function useLearnerProfile() {
     setLessonsCompleted,
     cleanSheets,
     flagCleanSheet,
+    selectXis,
+    callUpSelectXi,
     resetProfile,
   }
 }

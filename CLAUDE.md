@@ -178,9 +178,9 @@ across, and the rules encode real reasoning:
   which can only ever produce a *prompt*, never a claim.
 - **`alx-metrics-day` never travels** — it would hide a learner's first day on the
   new origin from the analytics.
-- **`alx-tick-dates` and `alx-clean-sheet` don't travel**: both are newer than the
-  old address, so nobody arriving from it has either. A bridge for a future move
-  must carry both; neither can be rebuilt.
+- **`alx-tick-dates`, `alx-clean-sheet` and `alx-select-xi` don't travel**: all
+  three are newer than the old address, so nobody arriving from it has any. A
+  bridge for a future move must carry them; none can be rebuilt.
 - **`alx-dashboard-key` never travels**: it isn't a learner's. It is the learner
   dashboard's (`/metrics/`, same origin), on a device that remembers its password.
 - **`program` never travels — it is derived.** Everyone at the old address was a
@@ -199,8 +199,10 @@ language codes are valid — validate against `Object.keys(translations)`, never
 hardcoded list. Arabic sets `dir: 'rtl'`, applied to `<html>` by `LanguageContext`.
 
 Every user-facing string goes in all three. Curriculum text itself comes from the
-CSV and stays in English by design. So do Clean Sheet's tables, headers included;
-its sentences are in `src/i18n/cleanSheetStrings.js`, served as `t.cleanSheet`.
+CSV and stays in English by design. So do Clean Sheet's tables, headers included,
+and Select XI's squads and SQL. The games' sentences are in `src/i18n/`:
+`cleanSheetStrings.js` (`t.cleanSheet`), `selectXiStrings.js` (`t.selectXi`), and
+`gameStrings.js` (`t.games`) for what both say.
 
 ### Clean Sheet
 
@@ -216,6 +218,27 @@ a number alone, so every phone gets the same sheet with nothing downloaded.
   mistake needs its rule in that referee, and a sentence in all three languages.
 - `#clean-sheet` in the address is whether it is open (`useHashOpen`), so the Back
   button closes it and a shared link opens it.
+
+### Select XI
+
+The daily SQL game: the learner is the database, and picks the players each query
+returns. Its row shows for Data Analytics only, since Creative Tech teaches no
+SQL; `#select-xi` opens it for anyone. `selectXiQueries.js` makes a squad and its
+three queries from a number alone, as Clean Sheet's tables are made, and the same
+warning holds: **any change to what it generates changes every team**, today's
+included. Each call is saved with its verdict, so past results survive.
+
+- **Nobody reviews a query before learners see it.** What it returns is worked out
+  in JavaScript (`returned`), so `selectXiQueries.test.js` runs every query,
+  exactly as it is printed, in a real database (SQLite, which comes with Node), on
+  two years of daily teams and 450 practice ones. The reason shown for each row
+  and the facts in each lesson are held to the data too.
+- **A query must mean the same in every database**: no NULL in a sorted column, no
+  tie where a `LIMIT` cuts, no pattern that upper or lower case would change.
+- A new kind of query needs its lesson in all three languages, and any new keyword
+  its explanation (`selectXiStrings.test.js`).
+- `GameParts.jsx`, `GameRow.jsx`, `seeded.js` and `daily.js` serve both games. After
+  changing one, look at both; `seeded.js` changes every puzzle in each.
 
 ### PWA and reminders
 
@@ -247,9 +270,10 @@ vendor script, DNT and GPC honoured, aggregate counts only.
   on it.)
 - The daily event is sent with `ns=true` (count every hit): the app already
   sends it once a day, and GoatCounter's own 8-hour sessions would merge
-  learners behind one address. So is `clean-sheet-found-N`, sent by the flag
-  that finishes the day's Clean Sheet (never a practice table), with how many of
-  its three mistakes were found.
+  learners behind one address. So are the daily games', each sent by the move
+  that ends the day's game and never for practice: `clean-sheet-found-N`, with
+  how many of its three mistakes were found, and `select-xi-N-of-11`, with how
+  many were in the team, its goalkeeper among them.
 - Event names are a contract with the dashboard. `readDay` in
   `src/metrics/model.js` reads every set the app has ever sent (its comment
   lists them); a new name needs a reading there, or its days read as empty.
@@ -307,11 +331,12 @@ GoatCounter API → scripts/metrics/collect.mjs (metrics.yml, daily 05:23 UTC,
   The Slack digest's link opens its week that way; a link, never a button
   (Slack sends a button's click to the app, which a webhook can't answer).
 - Visits lead the page and the digest: GoatCounter's own count (every path's
-  visits, events included), all but the finished Clean Sheets. `readDay` keeps
-  those apart as a number of their own, so the visits still compare with the
-  months before they were counted; GoatCounter's own page counts them as visits
-  and shows that many more. The page shows no number for days before the first
-  one counted, since the puzzle was already out. The digest
+  visits, events included), all but the finished daily games. `readDay` keeps
+  those apart (`sheets` for Clean Sheet, `teams` for Select XI), so the visits
+  still compare with the months before they were counted; GoatCounter's own page
+  counts them as visits and shows that many more. The page shows no number for
+  days before a game's first one counted (`gameSince`): Clean Sheet was out
+  before it was counted, so a 0 there would be false. The digest
   leads with the running total since counting began, to the day before it
   posts (the week's Thursday, on a Friday), then the week's own visits; the
   page counts the days picked.

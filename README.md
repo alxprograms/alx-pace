@@ -60,6 +60,7 @@ runs after those gates pass on `main`.
 | **Progress** | Overall % complete across every item in the program, plus per-week counts. In an active week the status card also shows it in one line ("41% · 11 of 27"), and in Creative Tech the progress card names the module of the week (*Module 3 of 10 · Poster Design & Visual Composition*, 0/31). |
 | **Your pace** | Where the learner stands against the plan, by the status card's own rule (see [The finish forecast](#the-finish-forecast)): *On track for Dec 16, 2026*, *≈ 4 weeks behind · oldest open: Week 3* or *≈ 2 weeks ahead of plan*, with the finish that puts them on, from the first visit. Lessons (or items) a week follow once a week's worth is ticked. |
 | **Clean Sheet** | A daily puzzle, opened from the foot of the status card: a small table, the same for everyone that day, with three mistakes to find before three misses. Each one found says why it is wrong and what would catch it in a real spreadsheet (*=COUNTBLANK(D2:D7) counts the empty cells. Here it gives 1.*). Easy on Monday, hard on Sunday; practice tables any time; the result shares to WhatsApp, and its link (`#clean-sheet`) opens the puzzle for anyone. A missed day costs nothing. Every sheet is worked out from its date on the phone, so it is free, works offline and never runs out. |
+| **Select XI** | A daily SQL game, beside Clean Sheet in the status card for Data Analytics learners. The learner is the database: three queries, the same for everyone that day, each fill one line of a football team with the players they return, and three wrong calls end the match. A wrong pick shows why its row isn't returned (*NULL <> 'Drums'* unknown), every query ends with a one-line lesson, and tapping a keyword says what it does. Easy on Monday, hard on Sunday; practice matches any time; the result shares to WhatsApp, and its link (`#select-xi`) opens the game for anyone. Like Clean Sheet it is worked out from the date on the phone, and a missed day costs nothing. |
 | **Full roadmap** | Collapsible week / module browser (buffer and ½ weeks flagged); once the course has begun, the current week is flagged *Current* (and in Data Analytics auto-expands), and each earlier week with items still open is marked *N overdue* in amber. In Creative Tech, each finished module folds into one row (*GD-3 Poster Design & Visual Composition · Weeks 9–10 · 31/31 ✓*, with its Share button) that opens to its weeks; the current module stays open. |
 | **Edge states** | No program → picker · future start date → countdown · past the final week → graduation · no date → onboarding · storage reset → clean defaults. |
 | **Theming** | Light (default, matching alxafrica.com) and deep-navy dark mode, persisted. |
@@ -121,11 +122,12 @@ tallies to the free [GoatCounter](https://www.goatcounter.com) site `alxpace`
 (set in [`src/lib/analyticsConfig.js`](src/lib/analyticsConfig.js)): app opens,
 installed-vs-browser, once per device per day one event naming the
 learner's week and pace together (`week-4-behind`; other programs prefix their
-weeks, `gd-week-5-behind`), and each day's Clean Sheet as it is finished, with
-how many of its three mistakes were found (`clean-sheet-found-3`; practice
-tables are never counted). Never anything identifying a learner. Do Not Track
-and Global Privacy Control are honored, and no third-party script runs (plain
-GET beacons).
+weeks, `gd-week-5-behind`), and each day's two games as they are finished:
+Clean Sheet with how many of its three mistakes were found
+(`clean-sheet-found-3`), Select XI with how many of the eleven were in the team,
+its goalkeeper among them (`select-xi-11-of-11`). Practice is never counted.
+Never anything identifying a learner. Do Not Track and Global Privacy Control
+are honored, and no third-party script runs (plain GET beacons).
 
 One daily event, not one per fact: GoatCounter's published limit is 4 hits a
 second from one device, and the day's first open already sends two. From
@@ -138,9 +140,9 @@ limit. The dashboard reads every set of events the app has sent since 20 July
 [alxprograms.github.io/alx-pace/metrics/](https://alxprograms.github.io/alx-pace/metrics/)
 leads with GoatCounter's own number, its **visits** (every page view and event
 it recorded, the "N out of M visits shown" on its page), with what a visit is
-written beside it. Finished **Clean Sheets** are left out of the visits and have
-a card of their own, so GoatCounter's page shows that many visits more. Then the
-charts: active learners each day, the pace mix,
+written beside it. Finished **daily games** (Clean Sheet and Select XI) are left
+out of the visits and share a card of their own, so GoatCounter's page shows that
+many visits more. Then the charts: active learners each day, the pace mix,
 and where in the course learners are, with what each chart says written
 beside it. Every number is an exact count, never an average: learners on one
 day, and over several days **learner-days** (one learner on one day), since
@@ -354,6 +356,7 @@ only when the learner ticks or the week turns.
 | `alx-celebrated` | JSON array of milestone ids already shown, or passed over by *Already started?* (`module:DA-1`, `module:CC-2`, `programme` for DA, `programme:cc` / `programme:gd`) | `[]` | yes (unioned) |
 | `alx-tick-dates` | JSON object, lesson id → the day it was ticked (`{"da-1-w1-ways-of-work":"2026-12-22"}`). Ticks from before this was saved, and those *Already started?* makes, have none. Nothing shows it yet: it is there because it cannot be recovered later | `{}` | **no** — see below |
 | `alx-clean-sheet` | JSON object, daily sheet number → the flags raised on it, each `[row, column, 1 if a mistake, else 0]` | `{}` | **no** — see below |
+| `alx-select-xi` | JSON object, daily team number → the calls made for it, each `[players picked, those of them the query doesn't return]`. Both are sets of rows written as bits: 1 is the first row, 2 the second, 4 the third | `{}` | **no** — see below |
 | `alx-reminders` | reminder mode | unset | **no** — see below |
 | `alx-metrics-day` | analytics dedupe stamp | unset | **no** — see below |
 | `alx-handoff-done` | ISO date the handoff ran | unset | n/a |
@@ -408,14 +411,14 @@ is indistinguishable from work never done. Everything else is written only if
 the new origin has nothing there, so a stale bookmark cannot overwrite a date
 the learner has since set. The whole thing runs at most once per device.
 
-**Four keys deliberately stay behind.** `alx-reminders` records that the learner
+**Five keys deliberately stay behind.** `alx-reminders` records that the learner
 granted notification permission — permission is origin-scoped and does *not*
 survive the move, so carrying the flag across would leave the app promising a
 weekly nudge it can never send. `alx-metrics-day` is the once-per-day analytics
 dedupe stamp; carrying it would suppress the learner's first day on the new
-origin from the counts. `alx-tick-dates` and `alx-clean-sheet` are newer than the
-old address, so nobody arriving from it has either; if the app ever moves again,
-carry both, because neither can be rebuilt.
+origin from the counts. `alx-tick-dates`, `alx-clean-sheet` and `alx-select-xi`
+are newer than the old address, so nobody arriving from it has any of them; if
+the app ever moves again, carry all three, because none can be rebuilt.
 
 **But dropping the reminder flag silently is its own failure.** A learner who
 had reminders on would find their Monday nudge simply stops, with nothing to
@@ -455,6 +458,10 @@ src/
 │   ├── tickDates.js         # which day each lesson was ticked (pure)
 │   ├── cleanSheetTables.js  # Clean Sheet: a table and its three mistakes, from a date (pure)
 │   ├── cleanSheet.js        # Clean Sheet: which sheet is whose day, scores, sharing (pure)
+│   ├── selectXiQueries.js   # Select XI: a squad and three SQL queries, from a date (pure)
+│   ├── selectXi.js          # Select XI: which team is whose day, scores, sharing (pure)
+│   ├── seeded.js            # both games' randomness: the same number, the same puzzle
+│   ├── daily.js             # both games' days: which number is today's
 │   └── appUrl.js            # canonical address + per-program share URLs
 ├── hooks/
 │   ├── useLocalStorage.js   # defensive persisted state (pure updaters, cross-tab sync)
@@ -465,7 +472,8 @@ src/
 ├── components/              # AlxLogo, PersonalizationWidget, ProgramPicker,
 │                            # CurrentFocusCard, GradedMilestonesAlert, ProgressBar,
 │                            # WeekAccordion, CountdownState, GraduationState,
-│                            # StartDatePrompt, Footer, CleanSheet (and its Row and Art)
+│                            # StartDatePrompt, Footer, CleanSheet and SelectXi (each
+│                            # with its Row and Art; GameParts and GameRow are shared)
 ├── metrics/                 # the learner dashboard and the job that feeds it
 │   ├── model.js             #   counts → days → summaries, the Friday digest (pure)
 │   ├── goatcounter.js       #   GoatCounter API client (paging, rate limits)
