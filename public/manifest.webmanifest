@@ -2,7 +2,7 @@
   "id": "./",
   "name": "ALX Pace — Self-Pace Tracker",
   "short_name": "ALX Pace",
-  "description": "Pace your ALX self-paced program — Data Analytics, Content Creation or Graphic Design — week by week. No login required.",
+  "description": "Pace your ALX self-paced Data Analytics program week by week. No login required.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

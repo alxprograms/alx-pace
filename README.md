@@ -4,11 +4,9 @@ A responsive, **mobile-first** web app that helps ALX Africa learners track thei
 progress through their self-paced curriculum. No sign-up, no login — everything
 lives in the browser. Styled after **alxafrica.com**'s live brand system.
 
-| Program | Track | Length | Modules | Items |
-| --- | --- | --- | --- | --- |
-| **Data Analytics** | — | 14 weeks | 4 | 27 lessons |
-| **Creative Tech** | Content Creation | 22 weeks (5 buffer) | 5 | 250 lessons, activities & quizzes |
-| **Creative Tech** | Graphic Design | 32 weeks (10 buffer, 2 half weeks) | 10 | 373 lessons, activities & quizzes |
+| Program | Length | Modules | Lessons |
+| --- | --- | --- | --- |
+| **Data Analytics** | 14 weeks | 4 | 27 |
 
 <p>
   <a href="https://github.com/alxprograms/alx-pace/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/alxprograms/alx-pace/actions/workflows/ci.yml/badge.svg"></a>
@@ -48,22 +46,22 @@ runs after those gates pass on `main`.
 
 | Area | Behaviour |
 | --- | --- |
-| **Program picker** | The first screen says what Pace is (*Free · No login · Saved on this phone*), then asks *Data Analytics or Creative Tech?* — and for Creative Tech, *Content Creation or Graphic Design?* Change it any time from the hero card; each program's ticks are kept separately. |
+| **Program picker** | The first screen says what Pace is (*Free · No login · Saved on this phone*), then asks *Which program are you in?* Change it any time from the hero card; each program's ticks are kept separately. |
 | **Zero-login state** | Program, name, start date and completed lessons persist in `localStorage`. |
 | **Pacing engine** | Enter a start date → the app computes the current week of *your* program and shows exactly what to work on. The week advances live at midnight, even with the tab left open. |
-| **Current Focus** | The precise Module + Week + lessons for *this* week, with checkboxes, directly under the status card so the first lesson is on the first screen. A long Creative Tech week stays open in full under one line naming its next graded item: *Next checkpoint: Quiz 1: Poster Design · 9 items away*. |
-| **Already started?** | Past Week 1 with nothing in the program ticked (a learner who found Pace mid-course), a card under the status card asks *You're in Week 9 of Graphic Design. Have you already finished Weeks 1–8 on the ALX platform?* *Yes, tick Weeks 1–8* ticks them all in one go, records any module that completes as already celebrated (no share dialogue for work done weeks ago), and says *Marked 108 items done*, with *Undo*. *Not yet, show me what's open* puts the card away for the visit and goes to *Catch up first*. In Week 1, the status card says how Pace works instead: *Week 1 is under way. Study each lesson on ALX, then tick it off here.* Nothing new is saved: once anything in the program is ticked, the next visit shows neither. |
-| **Catch up first** | Behind in an ordinary week, the focus card opens with the three oldest items still open from earlier weeks, each labelled with its week, above this week's lessons; the status card's *Catch up now* goes straight there. In Creative Tech it ends by naming the next catch-up week: *Next catch-up week: Week 10, from Oct 27*. |
-| **Catch-up weeks** | Creative Tech buffer weeks turn the focus card into a catch-up list: the oldest still-open items from earlier weeks, under a heading for each week (*Week 12 · GD-4 — 10 open*), six at a time, with *Show all 14* to open the rest in place. The status card plans the week instead of nudging: *Catch-up week: 14 items to clear · 5 days left (about 3 a day)*. |
+| **Current Focus** | The precise Module + Week + lessons for *this* week, with checkboxes, directly under the status card so the first lesson is on the first screen. A long week stays open in full under one line naming its next graded item: *Next checkpoint: Quiz 1 · 9 items away*. |
+| **Already started?** | Past Week 1 with nothing in the program ticked (a learner who found Pace mid-course), a card under the status card asks *You're in Week 9 of Data Analytics. Have you already finished Weeks 1–8 on the ALX platform?* *Yes, tick Weeks 1–8* ticks them all in one go, records any module that completes as already celebrated (no share dialogue for work done weeks ago), and says *Marked 19 lessons done*, with *Undo*. *Not yet, show me what's open* puts the card away for the visit and goes to *Catch up first*. In Week 1, the status card says how Pace works instead: *Week 1 is under way. Study each lesson on ALX, then tick it off here.* Nothing new is saved: once anything in the program is ticked, the next visit shows neither. |
+| **Catch up first** | Behind in an ordinary week, the focus card opens with the three oldest items still open from earlier weeks, each labelled with its week, above this week's lessons; the status card's *Catch up now* goes straight there. Where the curriculum has catch-up weeks, it ends by naming the next one: *Next catch-up week: Week 10, from Oct 27*. |
+| **Catch-up weeks** | A week the curriculum sets aside for catching up (a buffer week) turns the focus card into a catch-up list: the oldest still-open items from earlier weeks, under a heading for each week (*Week 12 — 10 open*), six at a time, with *Show all 14* to open the rest in place. The status card plans the week instead of nudging: *Catch-up week: 14 items to clear · 5 days left (about 3 a day)*. |
 | **Get ahead** | Once this week is done, the focus card says so and lists the first three open items of the next week with anything to tick (catch-up weeks skipped), so there is always something to tick; from the next visit, the week's ticks fold behind *Show N done*. A learner with anything overdue catches up first instead. |
 | **Graded Milestones** | Evaluation quizzes, graded tests, integrated projects, module quizzes and mastery projects due this week are surfaced prominently; once all of them were done before a visit, the card is one green line. |
-| **Progress** | Overall % complete across every item in the program, plus per-week counts. In an active week the status card also shows it in one line ("41% · 11 of 27"), and in Creative Tech the progress card names the module of the week (*Module 3 of 10 · Poster Design & Visual Composition*, 0/31). |
+| **Progress** | Overall % complete across every item in the program, plus per-week counts. In an active week the status card also shows it in one line ("41% · 11 of 27"), and in a program with many modules the progress card names the module of the week (*Module 3 of 10*, 0/31). |
 | **Moments** | A lesson ticked, a week finished and a module finished are each marked once, as they happen: the box jumps and its tick is drawn; the week's number flips over into a green tick with a burst of confetti; a medal with the module's code drops into the card that offers the LinkedIn post. Nothing plays as Pace opens, and nothing loops. A phone set to reduce motion shows the medal and moves nothing. |
 | **Add it to your CV** | On the medal card, under the two share buttons, with Pace in English: opens [CareerPulse](https://careerpulse-self.vercel.app), a separate app that turns short notes into lines for a CV, with the first line already written (*I finished SQL for Data Analytics at ALX.*). Only that sentence crosses over, and it stays on the learner's device until they save it there. For a module finished before, the roadmap's *Share* button opens the card again. |
 | **Your pace** | Where the learner stands against the plan, by the status card's own rule (see [The finish forecast](#the-finish-forecast)): *On track for Dec 16, 2026*, *≈ 4 weeks behind · oldest open: Week 3* or *≈ 2 weeks ahead of plan*, with the finish that puts them on, from the first visit. Lessons (or items) a week follow once a week's worth is ticked. |
 | **Clean Sheet** | A daily puzzle, opened from the foot of the status card: a small table, the same for everyone that day, with three mistakes to find before three misses. Each one found says why it is wrong and what would catch it in a real spreadsheet (*=COUNTBLANK(D2:D7) counts the empty cells. Here it gives 1.*). Easy on Monday, hard on Sunday; practice tables any time; the result shares to WhatsApp, and its link (`#clean-sheet`) opens the puzzle for anyone. A missed day costs nothing. Every sheet is worked out from its date on the phone, so it is free, works offline and never runs out. |
 | **Select XI** | A daily SQL game, beside Clean Sheet in the status card for Data Analytics learners. The learner is the database: three queries, the same for everyone that day, each fill one line of a football team with the players they return, and three wrong calls end the match. A wrong pick shows why its row isn't returned (*NULL <> 'Drums'* unknown), every query ends with a one-line lesson, and tapping a keyword says what it does. Easy on Monday, hard on Sunday; practice matches any time; the result shares to WhatsApp, and its link (`#select-xi`) opens the game for anyone. Like Clean Sheet it is worked out from the date on the phone, and a missed day costs nothing. |
-| **Full roadmap** | Collapsible week / module browser (buffer and ½ weeks flagged); once the course has begun, the current week is flagged *Current* (and in Data Analytics auto-expands), and each earlier week with items still open is marked *N overdue* in amber. In Creative Tech, each finished module folds into one row (*GD-3 Poster Design & Visual Composition · Weeks 9–10 · 31/31 ✓*, with its Share button) that opens to its weeks; the current module stays open. |
+| **Full roadmap** | Collapsible week / module browser (buffer and ½ weeks flagged); once the course has begun, the current week is flagged *Current* (and in Data Analytics auto-expands), and each earlier week with items still open is marked *N overdue* in amber. In a program with many modules, each finished one folds into one row (its title, weeks and count, with its Share button) that opens to its weeks; the current module stays open. |
 | **Edge states** | No program → picker · future start date → countdown · past the final week → graduation · no date → onboarding · storage reset → clean defaults. |
 | **Theming** | Light (default, matching alxafrica.com) and deep-navy dark mode, persisted. |
 
@@ -123,8 +121,8 @@ they have set a start date. Two delivery modes, best available wins:
 tallies to the free [GoatCounter](https://www.goatcounter.com) site `alxpace`
 (set in [`src/lib/analyticsConfig.js`](src/lib/analyticsConfig.js)): app opens,
 installed-vs-browser, once per device per day one event naming the
-learner's week and pace together (`week-4-behind`; other programs prefix their
-weeks, `gd-week-5-behind`), and each day's two games as they are finished:
+learner's week and pace together (`week-4-behind`; any program but Data
+Analytics puts its id in front), and each day's two games as they are finished:
 Clean Sheet with how many of its three mistakes were found
 (`clean-sheet-found-3`), Select XI with how many of the eleven were in the team,
 its goalkeeper among them (`select-xi-11-of-11`). Practice is never counted. A
@@ -269,11 +267,12 @@ machine — no AI, no guessing, same bytes → same model every time.
 
 - **Source of truth:** one CSV per program in [`src/data/`](src/data) — the real ALX
   self-paced curricula. Learners never see a file input.
-  - [`da-schedule.csv`](src/data/da-schedule.csv) — Data Analytics
-  - [`cc-schedule.csv`](src/data/cc-schedule.csv) — Creative Tech · Content Creation
-  - [`gd-schedule.csv`](src/data/gd-schedule.csv) — Creative Tech · Graphic Design
+  [`da-schedule.csv`](src/data/da-schedule.csv) is Data Analytics; the other two
+  belong to programs that are switched off.
 - **Program registry:** [`src/lib/programs.js`](src/lib/programs.js) lists each
   program's family (drives the two-step picker), sheet layout and CSV file.
+  `hidden: true` switches a program off: its code, curriculum and tests stay, and
+  it is named nowhere a visitor can read, this page included.
 - **Build-time bundling:** the CSVs are imported with Vite's `?raw` suffix
   ([`src/lib/schedule.js`](src/lib/schedule.js)) so they are compiled straight into the
   bundle — the curriculum data needs no runtime `fetch` and is never missing or
@@ -287,24 +286,23 @@ machine — no AI, no guessing, same bytes → same model every time.
   on continuation rows. `forwardFill()` carries the last value downward, so every
   item is deterministically tied to its module and week.
 - **Two sheet layouts, same five columns:**
-  - *DA* (`Module | Week | Lessons | Check Your Understanding | Graded`) — one row
-    per lesson; its CYU line and graded milestone ride along.
-  - *Creative Tech* (`Module | Week | Lessons | Activity | Evaluation quiz`) — one
+  - *`cyu`* (`Module | Week | Lessons | Check Your Understanding | Graded`), Data
+    Analytics' — one row per lesson; its CYU line and graded milestone ride along.
+  - *`activity`* (`Module | Week | Lessons | Activity | Evaluation quiz`) — one
     item per row: a lesson, an activity, or a graded quiz / mastery project.
     Buffer weeks hold a single `Buffer / catch-up week` marker, which declares the
     week but is not a task.
 - **Stable ids:** lesson ids are content-derived slugs
-  (`da-1-w1-ways-of-work`, `gd-5-w14.5-working-with-imagery`), not row positions —
-  inserting or removing a CSV row can never silently re-map a learner's saved
-  completion state. Module codes namespace them, so one `completedLessons` array
+  (`da-1-w1-ways-of-work`), not row positions — inserting or removing a CSV row
+  can never silently re-map a learner's saved completion state. Module codes namespace them, so one `completedLessons` array
   holds every program's progress without collisions.
 - **Verification:** [`scripts/verify-parser.mjs`](scripts/verify-parser.mjs) runs the
-  **production parser** against all three CSVs in plain Node and asserts program
-  length (14 / 22 / 32 weeks), module counts, a gap-free day timeline, buffer and
-  half weeks, forward-fill integrity, multi-line cell parsing, graded
-  classification, one mastery project per Creative Tech module (in its final
-  content week, named as a module post quotes it), and id uniqueness within and
-  across programs. Run it with `npm run parser:check`.
+  **production parser** against all three CSVs in plain Node and asserts each
+  program's length, module counts, a gap-free day timeline, buffer and half weeks,
+  forward-fill integrity, multi-line cell parsing, graded classification, one
+  mastery project per module where a curriculum has them (in its final content
+  week, named as a module post quotes it), and id uniqueness within and across
+  programs. Run it with `npm run parser:check`.
 
 ### The pacing formula
 
@@ -316,15 +314,14 @@ elapsedDays = today − startDate            (whole days, local midnight)
 currentWeek = min(N, max(1, ⌊elapsedDays / 7⌋ + 1))
 ```
 
-The Graphic Design sheet also has **half weeks** (`Week 13 (½ week)`) followed by
-weeks labelled mid-week (`Week 13.5 (Buffer)`, `Week 14.5`, …). So every schedule
-carries a day timeline built from its labels, and pacing looks the elapsed day up
-in it:
+A sheet can also have **half weeks** (`Week 13 (½ week)`) followed by weeks labelled
+mid-week (`Week 13.5 (Buffer)`, `Week 14.5`, …). So every schedule carries a day
+timeline built from its labels, and pacing looks the elapsed day up in it:
 
 ```
 startDay(Week W) = ⌈(W − 1) × 7⌉           (a mid-day start begins next morning)
 endDay(Week W)   = startDay(next week)     (last week: a full week, or half if "½ week")
-totalDays        = endDay(final week)      DA 98 · CC 154 · GD 224
+totalDays        = endDay(final week)      Data Analytics: 98
 ```
 
 On a uniform timeline this reduces to the formula above (unit-tested), and the
@@ -360,13 +357,13 @@ only when the learner ticks or the week turns.
 
 | Key | Type | Default | Travels on a move? |
 | --- | --- | --- | --- |
-| `program` | `"da"` \| `"cc"` \| `"gd"` \| `""` (not chosen) | `""` — or `"da"` for pre-existing learners (one-time migration) | **no** — derived on arrival, see below |
+| `program` | a program's id (`"da"`) \| `""` (not chosen) | `""` — or `"da"` for pre-existing learners (one-time migration) | **no** — derived on arrival, see below |
 | `learnerName` | string | `""` (unset) | yes |
 | `startDate` | ISO date string `YYYY-MM-DD` | `""` (unset) | yes |
 | `completedLessons` | JSON array of lesson ids | `[]` | yes |
 | `alx-theme` | `"light"` \| `"dark"` | `"light"` | yes |
 | `alx-lang` | `"en"` \| `"fr"` \| `"ar"` | browser language | yes |
-| `alx-celebrated` | JSON array of milestone ids already shown, or passed over by *Already started?* (`module:DA-1`, `module:CC-2`, `programme` for DA, `programme:cc` / `programme:gd`) | `[]` | yes (unioned) |
+| `alx-celebrated` | JSON array of milestone ids already shown, or passed over by *Already started?* (`module:DA-1`, `programme` for the whole of Data Analytics, `programme:<id>` for any other) | `[]` | yes (unioned) |
 | `alx-tick-dates` | JSON object, lesson id → the day it was ticked (`{"da-1-w1-ways-of-work":"2026-12-22"}`). Ticks from before this was saved, and those *Already started?* makes, have none. Nothing shows it yet: it is there because it cannot be recovered later | `{}` | **no** — see below |
 | `alx-clean-sheet` | JSON object, daily sheet number → the flags raised on it, each `[row, column, 1 if a mistake, else 0]` | `{}` | **no** — see below |
 | `alx-select-xi` | JSON object, daily team number → the calls made for it, each `[players picked, those of them the query doesn't return]`. Both are sets of rows written as bits: 1 is the first row, 2 the second, 4 the third | `{}` | **no** — see below |
@@ -457,8 +454,7 @@ cannot drift apart unnoticed.
 src/
 ├── data/                    # bundled curricula (source of truth)
 │   ├── da-schedule.csv      #   Data Analytics
-│   ├── cc-schedule.csv      #   Creative Tech · Content Creation
-│   └── gd-schedule.csv      #   Creative Tech · Graphic Design
+│   └── {cc,gd}-schedule.csv #   programs that are switched off
 ├── assets/alx/              # official alx logo + duotone learner portraits
 ├── lib/
 │   ├── csvParser.js         # RFC 4180 parser + forward-fill (pure)
@@ -539,14 +535,11 @@ and the milestone dialogue keeps focus inside it and hands it back when it close
 
 LinkedIn, WhatsApp, X and Slack build a link's preview from Open Graph tags in
 the HTML they are served, and never run JavaScript — so the app root can only
-ever show one card. The root's card (`index.html`, `public/og-image.png`) is
-program-neutral. Each program also has a tiny static page with its own card:
-
-| Page | Card |
-| --- | --- |
-| `share/da/` | Data Analytics · 14 weeks |
-| `share/cc/` | Content Creation · 22 weeks |
-| `share/gd/` | Graphic Design · 32 weeks |
+ever show one card. The root's card (`index.html`, `public/og-image.png`) names
+the programs on offer. Each of them also has a tiny static page with a card of its
+own: `share/da/` is *Data Analytics · 14 weeks*. The page of a program that is
+switched off carries the root's card, so a post that already links there still
+opens the app, and names nothing learners can't choose.
 
 A milestone post links to the learner's program page; a person following it is
 sent straight on to the app (JavaScript at once, a meta refresh after two
@@ -554,7 +547,8 @@ seconds without it, and a visible link). The service worker leaves `share/`
 alone, so a share page can never be cached as the offline app shell.
 
 The pages and images are generated, not hand-edited — `src/lib/sharePages.test.js`
-fails if a committed page drifts from the generator:
+fails if a committed page drifts from the generator, or `index.html` from the
+root's card. After switching a program on or off, run it with `--images`:
 
 ```bash
 npm run share:cards                 # rewrite public/share/*/index.html
@@ -576,9 +570,8 @@ The bundled CSVs are the curricula as provided:
 - **Data Analytics** — verbatim, with one surgical correction: the Week 12 graded
   cell in the original export contained an accidental duplicated paste of the
   project title ("…Maji NdogoIntegrated Project…"), fixed to the single title.
-- **Content Creation / Graphic Design** — the `CC` and `GD` sheets of the Creative
-  Tech self-paced workbook, exported cell-for-cell (columns A–E, blank rows kept;
-  the parser skips them).
+- **The two that are switched off** — sheets of their own self-paced workbook,
+  exported cell-for-cell (columns A–E, blank rows kept; the parser skips them).
 
 Edit a file in `src/data/` and re-run `npm run parser:check` to update a
 curriculum. To add a program, drop its CSV in `src/data/`, register it in

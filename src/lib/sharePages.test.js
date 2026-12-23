@@ -4,12 +4,14 @@ import { fileURLToPath } from 'node:url'
 import { describe, it, expect, vi } from 'vitest'
 
 import { APP_URL, shareUrl } from './appUrl'
-import { PROGRAM_IDS } from './programs'
+import { PROGRAM_IDS, VISIBLE_CREATIVE_TECH_TRACKS, VISIBLE_PROGRAM_IDS } from './programs'
 import { SCHEDULES } from './schedule'
 import {
   APP_URL as GENERATOR_APP_URL,
   IMAGE_HEIGHT,
   IMAGE_WIDTH,
+  ROOT_CARD,
+  programCard,
   shareCard,
   sharePageHtml,
 } from '../../scripts/share-cards.mjs'
@@ -22,10 +24,16 @@ import {
   post previews as their program. These assert the committed pages say what the
   generator says, carry every tag a crawler needs with absolute URLs, and send a
   person on to the app.
+
+  A program that is switched off (`hidden` in programs.js) is named nowhere a
+  visitor can read. Its page stays, for the posts that link to it, with the app's
+  own card.
 */
 
-const PUBLIC = fileURLToPath(new URL('../../public/', import.meta.url))
+const ROOT = fileURLToPath(new URL('../../', import.meta.url))
+const PUBLIC = `${ROOT}public/`
 const read = (path) => readFileSync(`${PUBLIC}${path}`, 'utf8')
+const SWITCHED_OFF = PROGRAM_IDS.filter((id) => !VISIBLE_PROGRAM_IDS.includes(id))
 
 /** content="" of <meta property|name="key">, or null. */
 function meta(html, key) {
@@ -69,9 +77,20 @@ describe.each(PROGRAM_IDS)('share/%s/', (id) => {
     expect(meta(html, 'twitter:card')).toBe('summary_large_image')
   })
 
+  it('sends a person to the app root three ways, all relative to the base path', () => {
+    expect(html).toContain(`location.replace('../../')`)
+    expect(html).toMatch(/<meta http-equiv="refresh" content="\d+; url=\.\.\/\.\.\/" \/>/)
+    expect(html).toContain('<a href="../../">')
+  })
+})
+
+// Every program's, the ones switched off included: it is what each is back to when switched on.
+describe.each(PROGRAM_IDS)('the card of %s, on offer', (id) => {
+  const html = sharePageHtml(programCard(id))
+
   it('names its own program and length, and no other program', () => {
-    const name = shareCard(id).name
-    const others = PROGRAM_IDS.filter((o) => o !== id).map((o) => shareCard(o).name)
+    const name = programCard(id).name
+    const others = PROGRAM_IDS.filter((o) => o !== id).map((o) => programCard(o).name)
     for (const key of ['og:title', 'og:description', 'og:image:alt']) {
       expect(meta(html, key)).toContain(name)
       for (const other of others) expect(meta(html, key)).not.toContain(other)
@@ -85,6 +104,14 @@ describe.each(PROGRAM_IDS)('share/%s/', (id) => {
     expect(meta(html, 'twitter:image')).toBe(meta(html, 'og:image'))
     expect(meta(html, 'og:image')).toMatch(/^https:\/\//)
   })
+})
+
+describe.each(VISIBLE_PROGRAM_IDS)('share/%s/, a program on offer', (id) => {
+  const html = read(`share/${id}/index.html`)
+
+  it('carries the program’s own card', () => {
+    expect(meta(html, 'og:title')).toBe(programCard(id).title)
+  })
 
   it('ships a 1200×627 image under 1 MB at that address', () => {
     const file = `${PUBLIC}share/${id}/og-image.png`
@@ -94,11 +121,32 @@ describe.each(PROGRAM_IDS)('share/%s/', (id) => {
     expect(meta(html, 'og:image:height')).toBe(String(IMAGE_HEIGHT))
     expect(statSync(file).size).toBeLessThan(1024 * 1024)
   })
+})
 
-  it('sends a person to the app root three ways, all relative to the base path', () => {
-    expect(html).toContain(`location.replace('../../')`)
-    expect(html).toMatch(/<meta http-equiv="refresh" content="\d+; url=\.\.\/\.\.\/" \/>/)
-    expect(html).toContain('<a href="../../">')
+describe('a program that is switched off', () => {
+  it.each(SWITCHED_OFF)('leaves share/%s/ in place, with the app’s own card and no picture of its own', (id) => {
+    const html = read(`share/${id}/index.html`)
+    expect(meta(html, 'og:title')).toBe(ROOT_CARD.title)
+    expect(meta(html, 'og:url')).toBe(APP_URL)
+    expect(meta(html, 'og:image')).toBe(`${APP_URL}og-image.png`)
+    expect(existsSync(`${PUBLIC}share/${id}/og-image.png`)).toBe(false)
+  })
+
+  // The screens are held to the same in App.switchedOff.test.js.
+  it('is named in no page, preview or description a visitor can read', () => {
+    const readable = [
+      'index.html',
+      'package.json',
+      'README.md',
+      'public/manifest.webmanifest',
+      ...PROGRAM_IDS.map((id) => `public/share/${id}/index.html`),
+    ]
+    const names = SWITCHED_OFF.map((id) => programCard(id).name)
+    if (VISIBLE_CREATIVE_TECH_TRACKS.length === 0) names.push('Creative Tech')
+    for (const path of readable) {
+      const text = readFileSync(`${ROOT}${path}`, 'utf8').toLowerCase()
+      expect(names.filter((name) => text.includes(name.toLowerCase())), path).toEqual([])
+    }
   })
 })
 
@@ -119,11 +167,22 @@ describe('the share URL a milestone post carries', () => {
 describe('the app root card', () => {
   const html = readFileSync(fileURLToPath(new URL('../../index.html', import.meta.url)), 'utf8')
 
-  it('is program-neutral now that the root serves every program', () => {
+  it('names every program on offer, as the root serves them all', () => {
     for (const key of ['og:description', 'twitter:description', 'og:image:alt']) {
-      for (const id of PROGRAM_IDS) expect(meta(html, key), key).toContain(shareCard(id).name)
+      for (const id of VISIBLE_PROGRAM_IDS) expect(meta(html, key), key).toContain(programCard(id).name)
     }
+    expect(meta(html, 'description')).toContain(programCard(VISIBLE_PROGRAM_IDS[0]).name)
     expect(html).not.toMatch(/14-week Data Analytics/)
+  })
+
+  it('says what scripts/share-cards.mjs says, as its picture and the switched-off pages do', () => {
+    expect(meta(html, 'og:title')).toBe(ROOT_CARD.title)
+    expect(meta(html, 'twitter:title')).toBe(ROOT_CARD.title)
+    expect(meta(html, 'og:description')).toBe(ROOT_CARD.description)
+    expect(meta(html, 'twitter:description')).toBe(ROOT_CARD.shortDescription)
+    expect(meta(html, 'og:image:alt')).toBe(ROOT_CARD.imageAlt)
+    expect(meta(html, 'og:image')).toBe(ROOT_CARD.image)
+    expect(meta(html, 'og:url')).toBe(ROOT_CARD.url)
   })
 
   it('declares the size its image really is', () => {

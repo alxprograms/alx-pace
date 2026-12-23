@@ -2,11 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-ALX Pace — a zero-login, mobile-first tracker for ALX Africa's self-paced
-curricula: Data Analytics (14 weeks) and Creative Tech — Content Creation (22)
-and Graphic Design (32). React 18 + Vite + Tailwind 3, deployed as a static PWA
-to GitHub Pages. There is no backend and no account system; every byte of learner
-state lives in that learner's own browser.
+ALX Pace — a zero-login, mobile-first tracker for ALX Africa's self-paced Data
+Analytics curriculum (14 weeks). Two more curricula, `cc` (22 weeks) and `gd`
+(32), are in the code and switched off: see below. React 18 + Vite + Tailwind 3,
+deployed as a static PWA to GitHub Pages. There is no backend and no account
+system; every byte of learner state lives in that learner's own browser.
 
 ## Commands
 
@@ -128,13 +128,25 @@ elapsedDays = today − startDate        (whole days, LOCAL midnight)
 currentWeek = the week whose [startDay, endDay) holds elapsedDays
 ```
 
-Creative Tech weeks are not uniform — buffer weeks (`13.5`) and half weeks —
-so the week comes from the program's day timeline, not `⌊days / 7⌋`.
+`cc` and `gd` weeks are not uniform — buffer weeks (`13.5`) and half weeks — so
+the week comes from the program's day timeline, not `⌊days / 7⌋`.
 
 Dates are parsed as local, never UTC, so the calendar day cannot shift in
 negative offsets. `App.jsx` re-reads the clock every 60s but only commits state
 when `toDateString()` changes, so the week rolls over at midnight in a tab left
 open without churning renders.
+
+### Programs that are switched off
+
+`hidden: true` in `programs.js` switches a program off. Its code, curriculum and
+tests stay, and must keep passing. But nothing anyone can read may name it: no
+screen in any language (`App.switchedOff.test.js`), and no link preview, install
+description or line of the README (`sharePages.test.js`). `main.jsx` opens Data
+Analytics for a learner who had chosen it; their ticks stay in storage.
+
+To switch one on, take the flag away and follow the tests that fail: run
+`npm run share:cards -- --images`, then name it in `index.html`, the manifest and
+the README.
 
 ### The learner states
 
@@ -237,7 +249,7 @@ a number alone, so every phone gets the same sheet with nothing downloaded.
 ### Select XI
 
 The daily SQL game: the learner is the database, and picks the players each query
-returns. Its row shows for Data Analytics only, since Creative Tech teaches no
+returns. Its row shows for Data Analytics only, as no other curriculum teaches
 SQL; `#select-xi` opens it for anyone. `selectXiQueries.js` makes a squad and its
 three queries from a number alone, as Clean Sheet's tables are made, and the same
 warning holds: **any change to what it generates changes every team**, today's
