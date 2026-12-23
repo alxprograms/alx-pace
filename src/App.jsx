@@ -35,6 +35,7 @@ import CountdownState from './components/CountdownState'
 import GraduationState from './components/GraduationState'
 import StartDatePrompt from './components/StartDatePrompt'
 import Footer from './components/Footer'
+import CareerLinks from './components/CareerLinks'
 import CleanSheet from './components/CleanSheet'
 import CleanSheetRow from './components/CleanSheetRow'
 import SelectXi from './components/SelectXi'
@@ -476,10 +477,11 @@ export default function App() {
               <>
                 {/*
                   Where-you're-at: behind / on-track / ahead, a progress line,
-                  the day's games. Keyed by program and week, so the catch-up
-                  row it keeps for the rest of a visit starts over with a new
-                  week. Select XI is SQL, which only Data Analytics teaches; its
-                  link opens it for anyone.
+                  the day's games and, once a module is finished, the links
+                  towards a job. Keyed by program and week, so what it decides
+                  on arrival, the catch-up row and those links, is decided
+                  afresh in a new week. Select XI is SQL, which only Data
+                  Analytics teaches; its link opens it for anyone.
                 */}
                 <PaceStatusCard
                   key={`${program}:${pacing.currentWeek}`}
@@ -493,6 +495,7 @@ export default function App() {
                   {program === 'da' && (
                     <SelectXiRow today={today} teams={selectXis} onOpen={openSelectXi} />
                   )}
+                  <CareerLinks achieved={achieved} className="flex basis-full gap-3" />
                 </PaceStatusCard>
                 {/*
                   Past the first week with nothing in the program ticked, the
@@ -581,7 +584,9 @@ export default function App() {
                 totalWeeks={schedule.totalWeeks}
                 unit={schedule.itemNoun}
                 headingRef={stepHeading}
-              />
+              >
+                <CareerLinks achieved={achieved} always className="mx-auto flex w-fit flex-col" />
+              </GraduationState>
             )}
 
             {/* Without a week to work on, overall progress follows the state's own card. */}

@@ -55,31 +55,43 @@ const card = (label) => container.querySelector(`section[aria-label="${label}"]`
 const figures = (label) => [card(label).querySelector('.text-6xl'), ...card(label).querySelectorAll('dd')].map((el) => el.textContent)
 
 /*
-  "Add it to your CV" on the medal card, and the notes that became. The same
+  "Add to your CV", the notes that became, and "How to get a job". The same
   rules: numbers of their own, and no 0 for days before they were counted.
 */
-describe('the steps towards a CV on the dashboard', () => {
-  const CV_DAYS = {
+describe('the steps towards a job on the dashboard', () => {
+  const [CV, NOTES, GUIDE] = ['Taps on “Add to your CV”', 'CV notes saved', 'Taps on “How to get a job”']
+  const JOB_DAYS = {
     ...DAYS,
-    '2026-12-24': { ...DAYS['2026-12-24'], 'cv-add-da-1': 3, 'cv-add-da-2': 1 },
-    '2026-12-25': { ...DAYS['2026-12-25'], 'cv-add-da-1': 1, 'cv-note-saved': 2 },
-    '2026-12-26': { ...DAYS['2026-12-26'], 'cv-add-da': 1 },
+    // From the medal card and from the status card, in one number.
+    '2026-12-24': { ...DAYS['2026-12-24'], 'cv-add-da-1': 3, 'cv-row-da-2': 1 },
+    '2026-12-25': { ...DAYS['2026-12-25'], 'cv-row-da-1': 1, 'cv-note-saved': 2, 'job-guide': 4 },
+    '2026-12-26': { ...DAYS['2026-12-26'], 'cv-add-da': 1, 'job-guide': 3 },
   }
 
-  it('are two numbers of their own, left out of the visits', async () => {
-    await open('?range=all', CV_DAYS)
-    expect(figures('Taps on “Add it to your CV”')).toEqual(['6'])
-    expect(card('Taps on “Add it to your CV”').textContent).toContain('Since the first was counted, on 24 Dec 2026')
-    expect(figures('Notes saved in CareerPulse')).toEqual(['2'])
-    expect(card('Notes saved in CareerPulse').textContent).toContain('Since the first was counted, on 25 Dec 2026')
+  it('are three numbers of their own, left out of the visits', async () => {
+    await open('?range=all', JOB_DAYS)
+    expect(figures(CV)).toEqual(['6'])
+    expect(card(CV).textContent).toContain('Since the first was counted, on 24 Dec 2026')
+    expect(figures(NOTES)).toEqual(['2'])
+    expect(card(NOTES).textContent).toContain('Since the first was counted, on 25 Dec 2026')
+    expect(figures(GUIDE)).toEqual(['7'])
+    expect(card(GUIDE).textContent).toContain('Since the first was counted, on 25 Dec 2026')
     expect(figures('Visits')).toEqual(['175', '70', '70', '35'])
-    expect(card('Visits').textContent).toContain('less the 10 Clean Sheets and 7 Select XI teams finished, and the 6 CV taps and 2 CV notes. “N out of M')
+    expect(card('Visits').textContent).toContain('less the 10 Clean Sheets and 7 Select XI teams finished, and the 6 CV taps, 2 CV notes and 7 job guide taps. “N out of M')
+    // The other app is not named here either.
+    expect(container.textContent).not.toMatch(/career ?pulse/i)
   })
 
   it('say what was done in the days picked, and compare them with days that were counted', async () => {
-    await open('?from=2026-12-25&to=2026-12-25', CV_DAYS)
-    expect(card('Taps on “Add it to your CV”').textContent).toContain('1↓ 75%Tapped on Friday 25 Dec')
-    expect(card('Notes saved in CareerPulse').textContent).toContain('2Saved on Friday 25 Dec')
+    await open('?from=2026-12-25&to=2026-12-25', JOB_DAYS)
+    expect(card(CV).textContent).toContain('1↓ 75%Tapped on Friday 25 Dec')
+    expect(card(NOTES).textContent).toContain('2Saved on Friday 25 Dec')
+    // The first day it was counted: nothing before it to compare with.
+    expect(card(GUIDE).textContent).toContain('4Tapped on Friday 25 Dec')
+    await act(async () => root.unmount())
+    root = createRoot(container)
+    await open('?from=2026-12-26&to=2026-12-26', JOB_DAYS)
+    expect(card(GUIDE).textContent).toContain('3↓ 25%Tapped on Saturday 26 Dec')
     await act(async () => root.unmount())
     root = createRoot(container)
     // A day with a tap and nothing else to leave out.
@@ -88,13 +100,16 @@ describe('the steps towards a CV on the dashboard', () => {
   })
 
   it('show no number for days before they were counted', async () => {
-    await open('?from=2026-12-20&to=2026-12-22', CV_DAYS)
-    expect(figures('Taps on “Add it to your CV”')).toEqual(['–'])
-    expect(card('Taps on “Add it to your CV”').textContent).toContain('The first was counted later, on 24 Dec 2026.')
+    await open('?from=2026-12-20&to=2026-12-22', JOB_DAYS)
+    expect(figures(CV)).toEqual(['–'])
+    expect(card(CV).textContent).toContain('The first was counted later, on 24 Dec 2026.')
+    expect(figures(GUIDE)).toEqual(['–'])
+    expect(card(GUIDE).textContent).toContain('The first was counted later, on 25 Dec 2026.')
     await act(async () => root.unmount())
     root = createRoot(container)
     await open('?range=all')
-    expect(card('Notes saved in CareerPulse').textContent).toContain('None counted yet.')
+    expect(card(NOTES).textContent).toContain('None counted yet.')
+    expect(card(GUIDE).textContent).toContain('None counted yet.')
   })
 })
 

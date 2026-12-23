@@ -57,7 +57,8 @@ runs after those gates pass on `main`.
 | **Graded Milestones** | Evaluation quizzes, graded tests, integrated projects, module quizzes and mastery projects due this week are surfaced prominently; once all of them were done before a visit, the card is one green line. |
 | **Progress** | Overall % complete across every item in the program, plus per-week counts. In an active week the status card also shows it in one line ("41% · 11 of 27"), and in a program with many modules the progress card names the module of the week (*Module 3 of 10*, 0/31). |
 | **Moments** | A lesson ticked, a week finished and a module finished are each marked once, as they happen: the box jumps and its tick is drawn; the week's number flips over into a green tick with a burst of confetti; a medal with the module's code drops into the card that offers the LinkedIn post. Nothing plays as Pace opens, and nothing loops. A phone set to reduce motion shows the medal and moves nothing. |
-| **Add it to your CV** | On the medal card, under the two share buttons, with Pace in English: opens [CareerPulse](https://careerpulse-self.vercel.app), a separate app that turns short notes into lines for a CV, with the first line already written (*I finished SQL for Data Analytics at ALX.*). Only that sentence crosses over, and it stays on the learner's device until they save it there. For a module finished before, the roadmap's *Share* button opens the card again. |
+| **Add to your CV** | On the medal card as a module is finished and, from the next visit on, in the status card under the day's games, with Pace in English. It opens a separate app that turns short notes into lines for a CV, with the first line already written (*I finished SQL for Data Analytics at ALX.*). Only that sentence crosses over, and it stays on the learner's device until they save it there. |
+| **How to get a job** | Beside it in the status card, in every language: [80,000 Hours' guide to getting hired](https://80000hours.org/career-guide/how-to-get-a-job/), free and in English. The card for the end of the course has both, as what comes next. |
 | **Your pace** | Where the learner stands against the plan, by the status card's own rule (see [The finish forecast](#the-finish-forecast)): *On track for Dec 16, 2026*, *≈ 4 weeks behind · oldest open: Week 3* or *≈ 2 weeks ahead of plan*, with the finish that puts them on, from the first visit. Lessons (or items) a week follow once a week's worth is ticked. |
 | **Clean Sheet** | A daily puzzle, opened from the foot of the status card: a small table, the same for everyone that day, with three mistakes to find before three misses. Each one found says why it is wrong and what would catch it in a real spreadsheet (*=COUNTBLANK(D2:D7) counts the empty cells. Here it gives 1.*). Easy on Monday, hard on Sunday; practice tables any time; the result shares to WhatsApp, and its link (`#clean-sheet`) opens the puzzle for anyone. A missed day costs nothing. Every sheet is worked out from its date on the phone, so it is free, works offline and never runs out. |
 | **Select XI** | A daily SQL game, beside Clean Sheet in the status card for Data Analytics learners. The learner is the database: three queries, the same for everyone that day, each fill one line of a football team with the players they return, and three wrong calls end the match. A wrong pick shows why its row isn't returned (*NULL <> 'Drums'* unknown), every query ends with a one-line lesson, and tapping a keyword says what it does. Easy on Monday, hard on Sunday; practice matches any time; the result shares to WhatsApp, and its link (`#select-xi`) opens the game for anyone. Like Clean Sheet it is worked out from the date on the phone, and a missed day costs nothing. |
@@ -126,9 +127,10 @@ Analytics puts its id in front), and each day's two games as they are finished:
 Clean Sheet with how many of its three mistakes were found
 (`clean-sheet-found-3`), Select XI with how many of the eleven were in the team,
 its goalkeeper among them (`select-xi-11-of-11`). Practice is never counted. A
-tap on *Add it to your CV* is counted by the module just finished
-(`cv-add-da-1`), and CareerPulse adds to the same site one `cv-note-saved` for
-each note that began there and was saved.
+tap on *Add to your CV* is counted by the module finished, on the medal card
+(`cv-add-da-1`) or in the status card (`cv-row-da-1`), and the app it opens adds
+to the same site one `cv-note-saved` for each note that began there and was
+saved. A tap on *How to get a job* is one `job-guide`.
 Never anything identifying a learner. Do Not Track and Global Privacy Control
 are honored, and no third-party script runs (plain GET beacons).
 
@@ -145,10 +147,10 @@ leads with GoatCounter's own number, its **visits** (every page view and event
 it recorded, the "N out of M visits shown" on its page), with what a visit is
 written beside it. Finished **daily games** (Clean Sheet and Select XI) are left
 out of the visits and share a card of their own, and so do the steps **towards a
-CV** (taps on *Add it to your CV*, and the notes saved), so GoatCounter's page
-shows that many visits more. Then the charts: active learners each day, the pace mix,
-and where in the course learners are, with what each chart says written
-beside it. Every number is an exact count, never an average: learners on one
+job** (taps on *Add to your CV*, the notes saved, and taps on *How to get a
+job*), so GoatCounter's page shows that many visits more. Then the charts: active
+learners each day, the pace mix, and where in the course learners are, with what
+each chart says written beside it. Every number is an exact count, never an average: learners on one
 day, and over several days **learner-days** (one learner on one day), since
 nothing tells the same learner apart from one day to the next. For the same
 reason **unique learners** over several days are a range: at least the most on
@@ -471,7 +473,7 @@ src/
 │   ├── selectXi.js          # Select XI: which team is whose day, scores, sharing (pure)
 │   ├── seeded.js            # both games' randomness: the same number, the same puzzle
 │   ├── daily.js             # both games' days: which number is today's
-│   ├── careerPulse.js       # "Add it to your CV": the link, and the first line it carries (pure)
+│   ├── addToCv.js           # "Add to your CV": the link, and the first line it carries (pure)
 │   ├── confetti.js          # the confetti: its pieces, and where each is by when (pure)
 │   └── appUrl.js            # canonical address + per-program share URLs
 ├── hooks/
@@ -486,7 +488,8 @@ src/
 │                            # WeekAccordion, CountdownState, GraduationState,
 │                            # StartDatePrompt, Footer, Medal, Burst (the confetti),
 │                            # CleanSheet and SelectXi (each with its Row and Art;
-│                            # GameParts and GameRow are shared)
+│                            # GameParts and GameRow are shared), CareerLinks (the
+│                            # links towards a job; FootRow draws them and the games')
 ├── metrics/                 # the learner dashboard and the job that feeds it
 │   ├── model.js             #   counts → days → summaries, the Friday digest (pure)
 │   ├── goatcounter.js       #   GoatCounter API client (paging, rate limits)

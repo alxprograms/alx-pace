@@ -497,7 +497,7 @@ function Report({ file, view, bounds, onSelect, askedPast, focus }) {
     const hasPrior = addDays(from, -length) >= first
     const weekAgo = addDays(from, -7)
     const weekBefore = weekAgo >= first ? series(file.days, weekAgo, weekAgo, PROGRAM)[0].active : null
-    // Counting each game and each step towards a CV began long after the first
+    // Counting each game and each step towards a job began long after the first
     // day on record, so its comparison has a start of its own.
     const tally = (count) => {
       const since = countedSince(file.days, count)
@@ -509,6 +509,7 @@ function Report({ file, view, bounds, onSelect, askedPast, focus }) {
       teams: tally((d) => d.teams.finished),
       taps: tally((d) => d.cv.taps),
       saved: tally((d) => d.cv.saved),
+      jobGuide: tally((d) => d.jobGuide),
     }
     return { rows, s, prior, weeks, paceFrom, hasPrior, weekBefore, win, chartRows, tallies }
   }, [file, from, to, length, bounds.first, bounds.last])
@@ -549,9 +550,10 @@ function Report({ file, view, bounds, onSelect, askedPast, focus }) {
     s.sheets.finished > 0 && plural(s.sheets.finished, 'Clean Sheet', 'Clean Sheets'),
     s.teams.finished > 0 && plural(s.teams.finished, 'Select XI team', 'Select XI teams'),
   ].filter(Boolean)
-  const cvSteps = [
+  const careerSteps = [
     s.cv.taps > 0 && plural(s.cv.taps, 'CV tap', 'CV taps'),
     s.cv.saved > 0 && plural(s.cv.saved, 'CV note', 'CV notes'),
+    s.jobGuide > 0 && plural(s.jobGuide, 'job guide tap', 'job guide taps'),
   ].filter(Boolean)
   const picked = win.context ? { from, to } : null
   const pickDay = (day) => onSelect({ from: day, to: day })
@@ -622,8 +624,8 @@ function Report({ file, view, bounds, onSelect, askedPast, focus }) {
             <p>
               A visit is anything GoatCounter recorded for Pace: each time the app is opened (the page view), how it was opened (from the home
               screen or in a browser), and, once a day for each learner, their week and pace. Opens from one browser within 8 hours of each
-              other count once. The daily games finished and the taps on “Add it to your CV” are left out: they have numbers of their own,
-              below.
+              other count once. The daily games finished and the taps on “Add to your CV” and “How to get a job” are left out: they have
+              numbers of their own, below.
             </p>
             <p>
               So one learner’s first open of the day makes three visits (four or five with the app before 11 October)
@@ -644,9 +646,9 @@ function Report({ file, view, bounds, onSelect, askedPast, focus }) {
                   less the <Em>{finishedGames.join(' and ')}</Em> finished
                 </>
               )}
-              {cvSteps.length > 0 && (
+              {careerSteps.length > 0 && (
                 <>
-                  {finishedGames.length > 0 ? ', and' : ' less'} the <Em>{cvSteps.join(' and ')}</Em>
+                  {finishedGames.length > 0 ? ', and' : ' less'} the <Em>{new Intl.ListFormat('en-GB').format(careerSteps)}</Em>
                 </>
               )}
               . “N out of M visits shown” there means the visits on the {GOATCOUNTER_LISTED} paths it lists out of them all.{' '}
@@ -750,7 +752,7 @@ function Report({ file, view, bounds, onSelect, askedPast, focus }) {
 
       <DailyGames sheets={{ ...s.sheets, ...data.tallies.sheets }} teams={{ ...s.teams, ...data.tallies.teams }} days={{ from, to, period }} />
 
-      <AddedToCv taps={data.tallies.taps} saved={data.tallies.saved} days={{ from, to, period }} />
+      <TowardsAJob {...data.tallies} days={{ from, to, period }} />
 
       <Question
         number="01"
@@ -1055,32 +1057,37 @@ function DailyGames({ sheets, teams, days }) {
   )
 }
 
-/** Learners sent on from a finished module to CareerPulse: not part of the visits either. */
-function AddedToCv({ taps, saved, days }) {
+/** The way on from a finished module, to a CV and a guide to getting a job: not part of the visits either. */
+function TowardsAJob({ taps, saved, jobGuide, days }) {
   return (
-    <section className="pulse-card mt-5" aria-label="Add it to your CV">
-      <div className="grid gap-10 lg:grid-cols-2 lg:gap-8">
-        <Tally label="Taps on “Add it to your CV”" {...taps} did="Tapped" days={days} />
-        <Tally label="Notes saved in CareerPulse" {...saved} did="Saved" days={days} />
+    <section className="pulse-card mt-5" aria-label="Towards a job">
+      <div className="grid gap-10 lg:grid-cols-3 lg:gap-8">
+        <Tally label="Taps on “Add to your CV”" {...taps} did="Tapped" days={days} />
+        <Tally label="CV notes saved" {...saved} did="Saved" days={days} />
+        <Tally label="Taps on “How to get a job”" {...jobGuide} did="Tapped" days={days} />
       </div>
       <div className="mt-8 border-t border-white/[0.08] pt-5">
         <h3 className="text-sm font-semibold text-white">What is counted</h3>
         <div className="mt-3 grid gap-x-8 gap-y-3 text-sm leading-relaxed text-[#A9B3D6] lg:grid-cols-2">
           <div className="space-y-3">
             <p>
-              Finishing a module opens a card with its medal. With Pace in English, the card offers “Add it to your CV”: it opens CareerPulse,
-              a separate app, with the first line of a note already written.
+              “Add to your CV” opens a separate app, with the first line of a note already written. With Pace in English, it is on the medal
+              card as a module is finished, and in the status card from the next visit on. A note counts once it is saved in that app, which
+              can be on a later day than its tap.
             </p>
-            <p>Every tap is counted, so these are taps, not learners: one who goes back and taps again counts twice.</p>
+            <p>
+              “How to get a job” opens a guide by 80,000 Hours. It is beside the other in the status card, in every language. Both are on the
+              card shown when the course is over too.
+            </p>
           </div>
           <div className="space-y-3 lg:ps-8">
             <p>
-              A note counts when it began with that button and is saved in CareerPulse, which can be on a later day than its tap. Neither
-              number says who, or what was written.
+              Every tap is counted, so these are taps, not learners: one who goes back and taps again counts twice. No number says who, or
+              what was written.
             </p>
             <p>
-              They aren’t in the visits above, so GoatCounter’s own total is higher by both. Its page lists the taps by module: cv-add-da-1 is
-              the first.
+              They aren’t in the visits above, so GoatCounter’s own total is higher by all three. Its page lists the CV taps by module and
+              place: cv-add-da-1 is the first module on the medal card, and cv-row-da-1 the same module afterwards.
             </p>
           </div>
         </div>
@@ -1091,7 +1098,7 @@ function AddedToCv({ taps, saved, days }) {
 
 /**
  * One count that began long after the others: a daily game, or a step towards a
- * CV. `since` is the first day one was counted. Learners could do it before
+ * job. `since` is the first day one was counted. Learners could do it before
  * that, so earlier days show no number, never a 0 that says nobody did.
  */
 function Tally({ label, n, since, delta, did = 'Finished', days: { from, to, period }, all, part }) {
