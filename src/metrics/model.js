@@ -16,9 +16,10 @@
  * `clean-sheet-found-3` is a daily puzzle finished, with how many of its
  * three mistakes were found, and `select-xi-7-of-11` a daily SQL game finished,
  * with how many of the eleven were in the team. `cv-add-da-1` is a tap on "Add
- * it to your CV" after finishing DA-1, and `cv-note-saved` a note that began
- * with that button and was saved in CareerPulse, which sends it. All of these are
- * numbers of their own, never part of the visits.
+ * to your CV" for DA-1 on the medal card, `cv-row-da-1` the same from the status
+ * card, and `cv-note-saved` a note that began with that button and was saved in
+ * the app it opens, which sends it. `job-guide` is a tap on "How to get a job".
+ * All of these are numbers of their own, never part of the visits.
  *
  * THE STORED FILE (metrics.json on the `metrics` branch)
  *   { version: 1, site, updatedAt, firstDay, lastDay,
@@ -33,10 +34,12 @@ export const STATUSES = ['behind', 'on-track', 'ahead']
 const SHEET = /^clean-sheet-found-([0-3])$/
 /** A finished daily Select XI, by how many were in the team: the goalkeeper, then up to ten called up. */
 const TEAM = /^select-xi-([1-9]|1[01])-of-11$/
-/** A tap on "Add it to your CV", by the module finished, or by the program for the whole of it. */
-const CV_TAP = /^cv-add-(da|cc|gd)(-\d+)?$/
-/** A note begun with that button and saved in CareerPulse, a separate app. */
+/** A tap on "Add to your CV", by where it was and the module finished, or the program for the whole of it. */
+const CV_TAP = /^cv-(add|row)-(da|cc|gd)(-\d+)?$/
+/** A note begun with that button and saved in the app it opens. */
 const CV_SAVED = 'cv-note-saved'
+/** A tap on "How to get a job". */
+const JOB_GUIDE = 'job-guide'
 
 /* ---------- dates: 'YYYY-MM-DD' strings, computed in UTC ---------- */
 
@@ -218,6 +221,7 @@ export function readDay(counts = {}, program = 'da') {
   const sheets = { finished: 0, solved: 0, mistakes: 0 }
   const teams = { finished: 0, full: 0, called: 0 }
   const cv = { taps: 0, saved: 0 }
+  let jobGuide = 0
   for (const [key, n] of Object.entries(counts)) {
     const found = SHEET.exec(key)?.[1]
     if (found) {
@@ -241,6 +245,10 @@ export function readDay(counts = {}, program = 'da') {
       cv.saved += n
       continue
     }
+    if (key === JOB_GUIDE) {
+      jobGuide += n
+      continue
+    }
     paths[key] = n
     const m = weekRe.exec(key)
     if (!m) continue
@@ -255,9 +263,9 @@ export function readDay(counts = {}, program = 'da') {
   return {
     active: Object.values(weeks).reduce((a, b) => a + b, 0),
     // GoatCounter's own count: every path's visits, events included, all but
-    // the finished daily games and the steps towards a CV. They came five months
-    // into the count, and left in, they would read as more visits rather than as
-    // themselves.
+    // the finished daily games and the steps towards a CV or a job. They came
+    // five months into the count, and left in, they would read as more visits
+    // rather than as themselves.
     visits: Object.values(paths).reduce((a, b) => a + b, 0),
     paths,
     // Daily Clean Sheets finished, how many of those had all three mistakes
@@ -268,9 +276,11 @@ export function readDay(counts = {}, program = 'da') {
     // players called up in all of them, goalkeepers left out: the same three
     // numbers as in a learner's own record.
     teams,
-    // Taps on "Add it to your CV", and the notes those became. Not learners:
-    // one may tap twice, or save the next day.
+    // Taps on "Add to your CV", and the notes those became. Not learners: one may
+    // tap twice, or save the next day.
     cv,
+    // Taps on "How to get a job", as above.
+    jobGuide,
     status,
     weeks,
     weekStatus,
@@ -331,6 +341,7 @@ export function summarize(rows) {
       called: sum(rows, (r) => r.teams.called),
     },
     cv: { taps: sum(rows, (r) => r.cv.taps), saved: sum(rows, (r) => r.cv.saved) },
+    jobGuide: sum(rows, (r) => r.jobGuide),
     learnerDays,
     peak: peak && peak.active > 0 ? { day: peak.day, active: peak.active } : null,
     // Unique learners: nothing identifies a learner from one day to the next,

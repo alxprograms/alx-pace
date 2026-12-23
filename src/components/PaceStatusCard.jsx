@@ -53,7 +53,8 @@ const VARIANTS = {
 /**
  * Glanceable "where you're at" message: behind / on-track / ahead, what's left
  * this week and overall progress in one line, over a foot of its own for
- * `children`: the way in to the day's games.
+ * `children`: the way in to the day's games and, once a module is finished, the
+ * links towards a job on a line of their own (CareerLinks).
  *
  * `progress` is the same { completed, total, percent } the progress card gets.
  * Passing that one object to both is what keeps the two from ever disagreeing.
@@ -202,7 +203,7 @@ export default function PaceStatusCard({
       </div>
 
       {children && (
-        <div className="-mb-2 mt-3 flex gap-3 border-t border-navy-900/10 pt-1.5 dark:border-white/10 on-cobalt:border-white/25">
+        <div className="-mb-2 mt-3 flex flex-wrap gap-x-3 border-t border-navy-900/10 pt-1.5 dark:border-white/10 on-cobalt:border-white/25">
           {children}
         </div>
       )}

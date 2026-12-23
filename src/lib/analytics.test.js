@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
-import { pacingEvents, trackAddToCv, trackAppOpen, trackCleanSheet, trackPacingDaily, trackSelectXi } from './analytics'
+import { pacingEvents, trackAddToCv, trackAppOpen, trackCleanSheet, trackJobGuide, trackPacingDaily, trackSelectXi } from './analytics'
 
 /*
   The daily pacing snapshot. Program, week and pace used to be separate
@@ -89,6 +89,8 @@ describe('a finished daily game', () => {
       trackCleanSheet(3)
       trackSelectXi(11)
       trackAddToCv({ code: 'DA-1', program: 'da' })
+      trackAddToCv({ code: 'DA-1', program: 'da' }, 'row')
+      trackJobGuide()
       expect(hits).toHaveLength(0)
     } finally {
       delete window.navigator[signal]
@@ -96,7 +98,7 @@ describe('a finished daily game', () => {
   })
 })
 
-describe('a tap on "Add it to your CV"', () => {
+describe('a tap on "Add to your CV"', () => {
   it('is one event, counted every time, that says after which module', () => {
     trackAddToCv({ code: 'DA-1', program: 'da' })
     trackAddToCv({ code: 'DA-1', program: 'da' })
@@ -108,6 +110,23 @@ describe('a tap on "Add it to your CV"', () => {
       ['cv-add-da-1', 'true', 'true'],
       ['cv-add-gd-10', 'true', 'true'],
       ['cv-add-da', 'true', 'true'],
+    ])
+  })
+
+  it('is told apart from the same button in the status card', () => {
+    trackAddToCv({ code: 'DA-3', program: 'da' }, 'row')
+    trackAddToCv({ code: null, program: 'da' }, 'row')
+    expect(hits.map((u) => u.searchParams.get('p'))).toEqual(['cv-row-da-3', 'cv-row-da'])
+  })
+})
+
+describe('a tap on "How to get a job"', () => {
+  it('is one event, counted every time', () => {
+    trackJobGuide()
+    trackJobGuide()
+    expect(hits.map((u) => [u.searchParams.get('p'), u.searchParams.get('e'), u.searchParams.get('ns')])).toEqual([
+      ['job-guide', 'true', 'true'],
+      ['job-guide', 'true', 'true'],
     ])
   })
 })

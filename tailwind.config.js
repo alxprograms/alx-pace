@@ -85,7 +85,10 @@ export default {
     },
   },
   plugins: [
-    // What sits on a cobalt surface (.on-cobalt), in both themes: one element stronger than dark:.
-    ({ addVariant }) => addVariant('on-cobalt', 'html .on-cobalt &'),
+    // What sits on a cobalt or a navy surface, in both themes: one element stronger than dark:.
+    ({ addVariant }) => {
+      addVariant('on-cobalt', 'html .on-cobalt &')
+      addVariant('on-navy', 'html .on-navy &')
+    },
   ],
 }

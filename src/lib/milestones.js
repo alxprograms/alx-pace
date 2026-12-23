@@ -115,7 +115,7 @@ export function achievedMilestones(schedule, completedSet, programId = 'da') {
       program: programId,
       code: null,
       // The English name. A post uses the localised one, applied where its text
-      // is built; the line for a CV is English, and uses this (careerPulse.js).
+      // is built; the line for a CV is English, and uses this (addToCv.js).
       title: PROGRAM_TITLES[programId] ?? PROGRAM_TITLES.da,
       // The programme's length, as the picker and the roadmap state it. Not
       // weeks.length: Graphic Design's half week and the buffer that starts

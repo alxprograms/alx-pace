@@ -6,15 +6,21 @@
  * WHY STATIC PAGES
  * Link crawlers read Open Graph tags from the HTML they are served and never
  * run JavaScript, so a single-page app has exactly one card: whatever
- * index.html says. A Graphic Design learner's milestone post would preview as
- * a Data Analytics tracker. Each program therefore gets a tiny page of its own
- * at share/<id>/ carrying that program's tags, which sends a person straight
- * on to the app. The milestone post links to the learner's program page.
+ * index.html says. Each program therefore gets a tiny page of its own at
+ * share/<id>/ carrying that program's tags, which sends a person straight on to
+ * the app. The milestone post links to the learner's program page.
+ *
+ * A PROGRAM THAT IS SWITCHED OFF IS NAMED NOWHERE
+ * `hidden` in src/lib/programs.js takes a program out of the picker, and out of
+ * everything here: the root's card names only what is on offer, and the hidden
+ * program's page carries that card instead of its own. The page stays, because
+ * posts already link to it and it is what sends their readers to the app. Take
+ * the flag away, run this again with --images, and its card is back.
  *
  * WHAT THIS WRITES (all committed — Pages serves public/ as-is)
  *   public/share/<id>/index.html   per-program card + redirect, always
- *   public/share/<id>/og-image.png per-program image       } with --images
- *   public/og-image.png            program-neutral image  } (needs Playwright)
+ *   public/share/<id>/og-image.png per-program image   } with --images
+ *   public/og-image.png            the root's image    } (needs Playwright)
  *
  * The page HTML is a pure function of the data below, and
  * src/lib/sharePages.test.js asserts the committed files still match it, so
@@ -36,7 +42,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 
 import { buildScheduleFromCsv } from '../src/lib/scheduleModel.js'
-import { PROGRAMS, PROGRAM_IDS } from '../src/lib/programs.js'
+import { PROGRAMS, PROGRAM_IDS, VISIBLE_PROGRAM_IDS } from '../src/lib/programs.js'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
@@ -56,8 +62,30 @@ function weeksOf(id) {
   return buildScheduleFromCsv(csv, { layout: p.layout }).totalWeeks
 }
 
-/** Everything a program's card says, derived from the registry and its sheet. */
-export function shareCard(id) {
+const offered = VISIBLE_PROGRAM_IDS.map((id) => NAMES[id])
+const offeredList = new Intl.ListFormat('en-GB').format(offered) // "A", "A and B", "A, B and C"
+const plural = offered.length > 1 ? 's' : ''
+
+/**
+ * The app root's card: public/og-image.png, and the tags in index.html, which
+ * the tests hold to these words. It names the programs on offer and no other.
+ */
+export const ROOT_CARD = {
+  id: null,
+  name: null,
+  url: APP_URL,
+  image: `${APP_URL}og-image.png`,
+  subtitle: `Self-Paced Programme${plural}`,
+  title: 'ALX Pace — know exactly where you should be',
+  description: `A week-by-week pace tracker for ALX's self-paced ${offeredList} programme${plural}. No login, works offline, and your progress never leaves your device.`,
+  shortDescription: `A week-by-week pace tracker for ALX's self-paced ${offeredList} programme${plural}. No login, works offline.`,
+  imageAlt: `ALX Pace — ${offeredList}, paced week by week. No login. Works offline.`,
+  bandLead: offered.join(' · '),
+  bandSub: 'Paced week by week. No login. Works offline.',
+}
+
+/** Everything a program's own card says, derived from the registry and its sheet. */
+export function programCard(id) {
   const name = NAMES[id]
   const weeks = weeksOf(id)
   const url = `${APP_URL}share/${id}/`
@@ -77,13 +105,8 @@ export function shareCard(id) {
   }
 }
 
-/** The program-neutral card on the app root (public/og-image.png). */
-export const ROOT_CARD = {
-  id: null,
-  subtitle: 'Self-Paced Programmes',
-  bandLead: 'Data Analytics · Content Creation · Graphic Design',
-  bandSub: 'Paced week by week. No login. Works offline.',
-}
+/** The card on share/<id>/: the program's own, or the root's while it is switched off. */
+export const shareCard = (id) => (PROGRAMS[id].hidden ? { ...ROOT_CARD, id } : programCard(id))
 
 export const SHARE_CARDS = PROGRAM_IDS.map(shareCard)
 
@@ -97,8 +120,7 @@ const esc = (s) =>
   JavaScript redirects at once; crawlers never run it. The meta refresh is the
   fallback for a browser with JavaScript off, and waits two seconds because
   some crawlers do follow an instant refresh, and would then read the app
-  root's program-neutral card instead of this one. The visible link covers
-  everything else.
+  root's card instead of this one. The visible link covers everything else.
 */
 export function sharePageHtml(card) {
   return `<!doctype html>
@@ -147,7 +169,7 @@ export function sharePageHtml(card) {
   </head>
   <body>
     <main>
-      <p>Opening ALX Pace — ${esc(card.name)}…</p>
+      <p>Opening ALX Pace${card.name ? ` — ${esc(card.name)}` : ''}…</p>
       <p><a href="../../">Open ALX Pace</a></p>
     </main>
   </body>
@@ -258,9 +280,10 @@ async function main() {
   if (process.argv.includes('--images')) {
     await renderImages([
       { card: ROOT_CARD, out: join(ROOT, 'public/og-image.png') },
-      ...SHARE_CARDS.map((card) => ({
-        card,
-        out: join(ROOT, 'public/share', card.id, 'og-image.png'),
+      // A program that is switched off has no picture: its page shows the root's.
+      ...VISIBLE_PROGRAM_IDS.map((id) => ({
+        card: programCard(id),
+        out: join(ROOT, 'public/share', id, 'og-image.png'),
       })),
     ])
   }

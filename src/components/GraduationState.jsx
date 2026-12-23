@@ -7,6 +7,8 @@ import { useLang } from '../i18n/LanguageContext'
  * `headingRef` lets App move focus to the heading when a start date set just
  * now lands past the final week (see App's takeStep). The card is navy in
  * both themes, so it is an on-navy scope: that focus ring is lime.
+ *
+ * `children` is what comes next: the links towards a job.
  */
 export default function GraduationState({
   completedCount,
@@ -16,6 +18,7 @@ export default function GraduationState({
   totalWeeks,
   unit = 'lesson',
   headingRef,
+  children,
 }) {
   const { t } = useLang()
   const percent = totalLessons ? Math.round((completedCount / totalLessons) * 100) : 0
@@ -60,6 +63,8 @@ export default function GraduationState({
         <p className="mt-4 text-sm font-bold text-lime">
           {t.lessonsComplete(completedCount, totalLessons, unit)}
         </p>
+
+        {children && <div className="-mb-2 mt-4 border-t border-white/15 pt-3">{children}</div>}
       </div>
     </section>
   )

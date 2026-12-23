@@ -107,10 +107,17 @@ export function trackSelectXi(called) {
 }
 
 /**
- * One tap on "Add it to your CV", named by the module just finished
- * (`cv-add-da-1`), or by the program when it is the whole of it (`cv-add-da`).
- * Taps, not learners: someone who goes back and taps again is counted again.
+ * One tap on "Add to your CV", named by the module finished (`cv-add-da-1`), or by
+ * the program when it is the whole of it (`cv-add-da`). `cv-row-…` is the same from
+ * the status card or the end-of-course card, and `cv-add-…` from the medal card,
+ * so the two can be told apart. Taps, not learners: someone who goes back and taps
+ * again is counted again.
  */
-export function trackAddToCv({ code, program }) {
-  send(`cv-add-${(code ?? program).toLowerCase()}`, { everyHit: true })
+export function trackAddToCv({ code, program }, from = 'add') {
+  send(`cv-${from}-${(code ?? program).toLowerCase()}`, { everyHit: true })
+}
+
+/** One tap on "How to get a job". Taps, not learners, as above. */
+export function trackJobGuide() {
+  send('job-guide', { everyHit: true })
 }

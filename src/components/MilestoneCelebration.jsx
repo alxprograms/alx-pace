@@ -5,7 +5,7 @@ import Medal from './Medal'
 import { useDialog } from '../hooks/useDialog'
 import { useLang } from '../i18n/LanguageContext'
 import { trackAddToCv } from '../lib/analytics'
-import { CV_BUTTON, CV_NOTE, cvLink } from '../lib/careerPulse'
+import { CV_BUTTON, CV_NOTE, cvLink } from '../lib/addToCv'
 import { buildPostText, postParts } from '../lib/milestones'
 import { shareToCommunity, shareToLinkedIn } from '../lib/share'
 

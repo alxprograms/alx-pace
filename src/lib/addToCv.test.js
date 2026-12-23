@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cvLink, cvSentence } from './careerPulse'
+import { CV_BUTTON, CV_NOTE, CV_OPENS, cvLink, cvSentence, cvWhat } from './addToCv'
 import { achievedMilestones } from './milestones'
 import { SCHEDULES } from './schedule'
 
@@ -26,8 +26,21 @@ describe('the first line of a note for a CV', () => {
   })
 })
 
+describe('the words of the button', () => {
+  it('name what would be added in the room a phone has for it', () => {
+    expect(everything('da').map(cvWhat)).toEqual(['Module 1', 'Module 2', 'Module 3', 'Module 4', 'Data Analytics'])
+  })
+
+  // The app on the other side is "a separate app" to a learner here, as Pace is there.
+  it('say where it goes without naming the app', () => {
+    const words = [CV_BUTTON, CV_NOTE, CV_OPENS].join(' ')
+    expect(words).not.toMatch(/career ?pulse/i)
+    expect(CV_NOTE).toContain('a separate app')
+  })
+})
+
 /*
-  What CareerPulse does with the link (startedNote in its
+  What the other app does with the link (startedNote in its
   src/lib/notes/fromPace.ts): it takes `note` from what follows the #, turns
   any run of spaces or invisible characters into one space, and stops at 300
   characters. Every sentence has to arrive as it was written.

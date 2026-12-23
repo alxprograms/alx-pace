@@ -102,16 +102,16 @@ describe('the milestone dialogue', () => {
 })
 
 /*
-  "Add it to your CV" opens another app, so it is a link: it can be opened in a
+  "Add to your CV" opens another app, so it is a link: it can be opened in a
   new tab by hand, and no popup blocker stands in its way.
 */
 describe('the way from a finished module to a CV', () => {
   const cvLink = () => container.querySelector('[role="dialog"] a')
 
-  it('is a link to CareerPulse with the first line written, and says where it goes', () => {
+  it('is a link to the CV app with the first line written, and says where it goes', () => {
     render(milestone('module:GD-3'), 'en')
     const link = cvLink()
-    expect(link.textContent).toBe('Add it to your CV')
+    expect(link.textContent).toBe('Add to your CV')
     expect(link.getAttribute('target')).toBe('_blank')
     const url = new URL(link.getAttribute('href'))
     expect(url.origin + url.pathname).toBe('https://careerpulse-self.vercel.app/from-pace')
@@ -120,7 +120,9 @@ describe('the way from a finished module to a CV', () => {
     )
     // Read out with the link, for someone who cannot see the line below it.
     const note = container.querySelector(`#${link.getAttribute('aria-describedby')}`)
-    expect(note.textContent).toContain('CareerPulse, a separate app')
+    expect(note.textContent).toContain('opens a separate app')
+    // Which one is not said: neither app names the other.
+    expect(container.textContent).not.toMatch(/career ?pulse/i)
   })
 
   it('counts a tap, by the module, and leaves the card open', () => {
@@ -133,10 +135,10 @@ describe('the way from a finished module to a CV', () => {
     expect(container.querySelector('[role="dialog"]')).not.toBeNull()
   })
 
-  it.each(['fr', 'ar'])('is not offered in %s, which CareerPulse doesn’t speak', (lang) => {
+  it.each(['fr', 'ar'])('is not offered in %s, which the CV app doesn’t speak', (lang) => {
     render(milestone('module:GD-3'), lang)
     expect(cvLink()).toBeNull()
-    expect(container.textContent).not.toContain('CareerPulse')
+    expect(container.textContent).not.toContain('CV')
   })
 })
 
